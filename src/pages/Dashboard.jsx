@@ -35,7 +35,7 @@ import SamplerQueue from "./SamplerQueue";
 import FinanceDashboard from "./FinanceDashboard";
 import SystemSettings from "../components/SystemSettings";
 import KeslingForm from "../features/registration/components/KeslingForm";
-import LogsPage from "../features/logs/pages/LogsPage";
+import LogsPage from "../features/auditlogs/pages/LogsPage";
 
 const StatCard = ({ title, value, icon: Icon, color, subtext }) => (
   <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start justify-between hover:shadow-md transition-shadow">

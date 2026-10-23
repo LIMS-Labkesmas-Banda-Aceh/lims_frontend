@@ -16,7 +16,7 @@ import RegistrationPage from "./features/registration/pages/RegistrationMainPage
 import RegistrationEdit from "./features/registration/components/RegistrationEdit";
 
 // 1. TAMBAHKAN IMPORT LOGS PAGE DI SINI
-import LogsPage from "./features/logs/pages/LogsPage";
+import LogsPage from "./features/auditlogs/pages/LogsPage";
 
 const ProtectedRoute = ({ children, allowedRoles = [] }) => {
   const { user, loading } = useAuth();
