@@ -1,3 +1,5 @@
+// src/pages/ValidationQueue.jsx (atau lokasi file ValidationQueue Anda)
+
 import React, { useState, useEffect, useMemo } from "react";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
@@ -29,153 +31,10 @@ import {
   Layers,
 } from "lucide-react";
 import { toast } from "react-toastify";
-
-// --- ROBUST SMART PARSER (V2 - Dynamic Multi-Category Support) ---
-export const parseRefConfig = (rujukanString) => {
-  try {
-    if (!rujukanString) return { jenis: "teks", teks_bebas: "-" };
-
-    let minified;
-    if (typeof rujukanString === "string") {
-      if (!rujukanString.trim().startsWith("{")) {
-        return { jenis: "teks", teks_bebas: rujukanString };
-      }
-      try {
-        minified = JSON.parse(rujukanString);
-      } catch (e) {
-        return { jenis: "teks", teks_bebas: "Format terpotong / Data Lama" };
-      }
-    } else {
-      minified = rujukanString;
-    }
-
-    if (minified.jenis) return minified; // Format Unminified
-
-    if (minified.j === "kan") {
-      const parsed = {
-        jenis: "kuantitatif",
-        is_multi: minified.m || minified.bg || false, // Backward compat .bg
-        kuantitatif: {
-          umum: minified.u || { min: "", max: "" },
-          custom_refs: [],
-        },
-      };
-
-      // MIGRATION DARI DATA LAMA (L/P) KE DYNAMIC REFS
-      if (minified.bg !== undefined) {
-        if (minified.L)
-          parsed.kuantitatif.custom_refs.push({
-            label: "Laki-laki",
-            min: minified.L.min,
-            max: minified.L.max,
-          });
-        if (minified.P)
-          parsed.kuantitatif.custom_refs.push({
-            label: "Perempuan",
-            min: minified.P.min,
-            max: minified.P.max,
-          });
-      } else if (minified.r && Array.isArray(minified.r)) {
-        // Data Baru
-        parsed.kuantitatif.custom_refs = minified.r.map((ref) => ({
-          label: ref.l,
-          min: ref.mn,
-          max: ref.mx,
-        }));
-      }
-      return parsed;
-    } else if (minified.j === "kal") {
-      return {
-        jenis: "kualitatif",
-        kualitatif: {
-          opsi: minified.o || "Negatif, Positif",
-          normal: minified.n || "Negatif",
-        },
-      };
-    } else if (minified.j === "txt") {
-      return { jenis: "teks", teks_bebas: minified.v || "-" };
-    }
-
-    return { jenis: "teks", teks_bebas: "-" };
-  } catch {
-    return { jenis: "teks", teks_bebas: "Format tidak valid" };
-  }
-};
-
-export const getDisplayRefRange = (config, gender) => {
-  if (!config) return "-";
-  if (config.jenis === "teks") return config.teks_bebas || "-";
-  if (config.jenis === "kualitatif")
-    return `Normal: ${config.kualitatif?.normal || "-"}`;
-
-  if (config.jenis === "kuantitatif") {
-    if (config.is_multi && config.kuantitatif?.custom_refs?.length > 0) {
-      // Jika multi, gabungkan semua untuk display tabel (Contoh: "Dewasa: 1-2, Anak: 0.5-1")
-      return config.kuantitatif.custom_refs
-        .map((ref) => `${ref.label}: ${ref.min}-${ref.max}`)
-        .join(" | ");
-    }
-
-    const target = config.kuantitatif?.umum;
-    if (target && target.min !== "" && target.max !== "") {
-      return `${target.min} - ${target.max}`;
-    }
-  }
-  return "-";
-};
-
-export const smartAnalyzeResult = (nilai, config, gender) => {
-  if (!nilai || nilai.toString().trim() === "") return "normal";
-
-  if (config.jenis === "kualitatif") {
-    const valStr = String(nilai).trim().toLowerCase();
-    const expected = String(config.kualitatif?.normal || "")
-      .trim()
-      .toLowerCase();
-    return valStr !== expected ? "abnormal" : "normal";
-  }
-
-  if (config.jenis === "kuantitatif") {
-    const valNum = parseFloat(String(nilai).replace(/,/g, "."));
-    if (isNaN(valNum)) return "normal";
-
-    let target = config.kuantitatif?.umum;
-
-    // Heuristic Matching: Coba cari rujukan berdasarkan gender pasien jika formatnya multi
-    if (config.is_multi && config.kuantitatif?.custom_refs) {
-      const refs = config.kuantitatif.custom_refs;
-      const mappedRef = refs.find((r) => {
-        const lbl = (r.label || "").toLowerCase();
-        if (
-          gender === "L" &&
-          (lbl.includes("laki") || lbl.includes("pria") || lbl === "l")
-        )
-          return true;
-        if (
-          gender === "P" &&
-          (lbl.includes("perem") || lbl.includes("wanita") || lbl === "p")
-        )
-          return true;
-        return false;
-      });
-      if (mappedRef) target = mappedRef;
-      // NOTE: Jika kategori sangat spesifik (Cth: "Anak 5 Tahun") maka auto-flag di-skip
-      // Analis lab harus mem-validasi manual. Ini standar keselamatan medis.
-    }
-
-    if (target && target.min !== "" && target.max !== "") {
-      if (valNum < parseFloat(target.min)) return "low";
-      if (valNum > parseFloat(target.max)) return "high";
-    }
-  }
-
-  // Logika evaluasi Teks Bebas (Sama seperti yang lama) ...
-  if (config.jenis === "teks" && config.teks_bebas) {
-    // ... (Pertahankan kode pengecekan < dan > eksisting Anda disini) ...
-  }
-  return "normal";
-};
-// -----------------------------------------------------
+import {
+  getDisplayRefRange,
+  smartAnalyzeResult,
+} from "../utils/testAnalyzer";
 
 export default function ValidationQueue({ onRefreshStats }) {
   const { user } = useAuth();
@@ -193,18 +52,30 @@ export default function ValidationQueue({ onRefreshStats }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [sortBy, setSortBy] = useState("newest");
 
-  const calculateDuration = (start, end) => {
-    if (!start || !end) return "-";
-    const startTime = new Date(start);
-    const endTime = new Date(end);
-    const diffInMs = endTime - startTime;
+  // Helper parser tanggal tangguh
+  const parseDate = (dateStr) => {
+    if (!dateStr) return null;
+    const formatted = String(dateStr).trim().replace(" ", "T");
+    const d = new Date(formatted);
+    return isNaN(d.getTime()) ? null : d;
+  };
 
-    const diffInMins = Math.floor(diffInMs / (1000 * 60));
-    if (diffInMins < 60) return `${diffInMins} Menit`;
+  // Perhitungan durasi presisi
+  const calculateDuration = (start, end, updatedAt) => {
+    const startDate = parseDate(start);
+    if (!startDate) return "-";
 
-    const hours = Math.floor(diffInMins / 60);
-    const mins = diffInMins % 60;
-    return `${hours} Jam ${mins} Menit`;
+    const endDate = parseDate(end) || parseDate(updatedAt) || new Date();
+    const diffMs = endDate.getTime() - startDate.getTime();
+
+    if (diffMs < 60000) return "< 1 menit";
+
+    const totalMins = Math.floor(diffMs / 60000);
+    const hours = Math.floor(totalMins / 60);
+    const mins = totalMins % 60;
+
+    if (hours > 0) return `${hours}j ${mins}m`;
+    return `${mins} menit`;
   };
 
   const fetchData = async () => {
@@ -212,9 +83,8 @@ export default function ValidationQueue({ onRefreshStats }) {
     try {
       const res = await api.get("/registrations");
       if (res.data.success) {
-        // HANYA AMBIL YANG STATUSNYA SELESAI UJI (Sudah melewati Verifikator Lab, Siap di Validasi Dokter)
         const validationPool = res.data.data.filter(
-          (item) => item.status === "selesai_uji",
+          (item) => item.status === "selesai_uji"
         );
         setData(validationPool);
       }
@@ -237,18 +107,16 @@ export default function ValidationQueue({ onRefreshStats }) {
   const processedData = useMemo(() => {
     let filtered = [...data];
 
-    // Filter Search Term
     if (searchTerm) {
       const lower = searchTerm.toLowerCase();
       filtered = filtered.filter(
         (item) =>
           (item.nama_pasien || "").toLowerCase().includes(lower) ||
           (item.no_reg || "").toLowerCase().includes(lower) ||
-          (item.no_sampel_lab || "").toLowerCase().includes(lower),
+          (item.no_sampel_lab || "").toLowerCase().includes(lower)
       );
     }
 
-    // Sorting
     filtered.sort((a, b) => {
       if (sortBy === "newest")
         return (
@@ -326,7 +194,7 @@ export default function ValidationQueue({ onRefreshStats }) {
         setPreviewData((prev) => ({
           ...prev,
           tests: prev.tests.map((t) =>
-            t.id === testId ? { ...t, nilai: editValue } : t,
+            t.id === testId ? { ...t, nilai: editValue } : t
           ),
         }));
         setEditingTestId(null);
@@ -348,7 +216,6 @@ export default function ValidationQueue({ onRefreshStats }) {
 
     setProcessingAcc(true);
     try {
-      // HANYA ACTION FINALISASI VALIDATOR
       const res = await api.put(`/registrations/${previewData.id}/finalize`);
       if (res.data.success) {
         toast.success("Data berhasil di-ACC Final. LHU siap dicetak.");
@@ -365,12 +232,22 @@ export default function ValidationQueue({ onRefreshStats }) {
     }
   };
 
-  const groupedTests = previewData?.tests?.reduce((acc, test) => {
-    const groupName = test.pemeriksaan_name || "Pemeriksaan Lainnya / Tunggal";
-    if (!acc[groupName]) acc[groupName] = [];
-    acc[groupName].push(test);
-    return acc;
-  }, {});
+  const groupedTests = previewData?.tests
+    ?.filter((test) => {
+      const paramName = String(test.parameter_name || "").toLowerCase().trim();
+      const examName = String(test.pemeriksaan_name || "").toLowerCase().trim();
+      const valStr = String(test.nilai || "").toLowerCase().trim();
+      return !(
+        paramName === examName &&
+        (valStr === "lihat parameter" || valStr === "")
+      );
+    })
+    ?.reduce((acc, test) => {
+      const groupName = test.pemeriksaan_name || "Pemeriksaan Lainnya / Tunggal";
+      if (!acc[groupName]) acc[groupName] = [];
+      acc[groupName].push(test);
+      return acc;
+    }, {});
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 animate-fade-in p-2 md:p-0">
@@ -384,8 +261,7 @@ export default function ValidationQueue({ onRefreshStats }) {
               Validasi Final Hasil
             </h2>
             <p className="text-gray-500 text-sm font-medium">
-              Tinjau, perbaiki (jika perlu), dan ACC Final hasil uji
-              laboratorium.
+              Tinjau, perbaiki (jika perlu), dan ACC Final hasil uji laboratorium.
             </p>
           </div>
         </div>
@@ -518,7 +394,7 @@ export default function ValidationQueue({ onRefreshStats }) {
                           <Calendar size={12} />
                           {new Date(item.created_at).toLocaleDateString(
                             "id-ID",
-                            { day: "numeric", month: "short", year: "numeric" },
+                            { day: "numeric", month: "short", year: "numeric" }
                           )}
                         </div>
                       </div>
@@ -596,6 +472,7 @@ export default function ValidationQueue({ onRefreshStats }) {
         )}
       </div>
 
+      {/* POPUP MODAL PREVIEW VALIDASI */}
       {previewData && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
           <div className="bg-white rounded-2xl w-full max-w-5xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
@@ -621,47 +498,48 @@ export default function ValidationQueue({ onRefreshStats }) {
             </div>
 
             <div className="flex-1 overflow-y-auto p-6 bg-white space-y-6 custom-scrollbar">
-              <div className="bg-emerald-50/50 p-5 rounded-2xl border border-emerald-100 grid grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-8">
+              {/* HEADER GRID RINCIAN PASIEN & SPESIMEN */}
+              <div className="bg-emerald-50/50 p-5 rounded-2xl border border-emerald-100 grid grid-cols-2 md:grid-cols-6 gap-y-4 gap-x-6">
                 <div>
                   <p className="text-[10px] uppercase font-bold text-gray-400 mb-0.5">
                     Nama Pasien
                   </p>
-                  <p className="font-bold text-gray-800 text-base">
+                  <p className="font-bold text-gray-800">
                     {previewData.nama_pasien}
                   </p>
                 </div>
                 <div>
                   <p className="text-[10px] uppercase font-bold text-gray-400 mb-0.5">
-                    No. Registrasi / Lab
+                    No. Lab / Reg
                   </p>
                   <p className="font-mono text-sm font-bold text-emerald-700">
-                    {previewData.no_reg} / {previewData.no_sampel_lab}
+                    {previewData.no_sampel_lab || previewData.no_reg}
                   </p>
                 </div>
                 <div>
                   <p className="text-[10px] uppercase font-bold text-gray-400 mb-0.5">
-                    Tanggal Daftar
+                    Jenis Spesimen
                   </p>
-                  <p className="text-sm font-medium text-gray-700">
-                    {new Date(
-                      previewData.tgl_daftar || previewData.created_at,
-                    ).toLocaleDateString("id-ID", {
-                      day: "numeric",
-                      month: "long",
-                      year: "numeric",
-                    })}
+                  <p className="text-sm font-semibold text-gray-700">
+                    {previewData.jenis_spesimen || "-"}
                   </p>
                 </div>
-                <div className="col-span-2 md:col-span-3 h-px bg-emerald-200/50 my-1"></div>
-                <div className="flex flex-col gap-1">
-                  <p className="text-[10px] font-bold text-gray-400 uppercase flex items-center gap-1">
-                    <PlayCircle size={10} className="text-orange-500" /> Waktu
-                    Mulai
+                <div>
+                  <p className="text-[10px] uppercase font-bold text-gray-400 mb-0.5">
+                    Kondisi Sampel
+                  </p>
+                  <p className="text-sm font-semibold text-gray-700">
+                    {previewData.kondisi_sampel || "-"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] uppercase font-bold text-gray-400 mb-0.5">
+                    Mulai Uji
                   </p>
                   <p className="text-sm font-semibold text-gray-700">
                     {previewData.waktu_mulai_periksa
                       ? new Date(
-                          previewData.waktu_mulai_periksa,
+                          String(previewData.waktu_mulai_periksa).replace(" ", "T")
                         ).toLocaleString("id-ID", {
                           hour: "2-digit",
                           minute: "2-digit",
@@ -669,30 +547,15 @@ export default function ValidationQueue({ onRefreshStats }) {
                       : "-"}
                   </p>
                 </div>
-                <div className="flex flex-col gap-1">
-                  <p className="text-[10px] font-bold text-gray-400 uppercase flex items-center gap-1">
-                    <CheckCircle2 size={10} className="text-emerald-500" />{" "}
-                    Waktu Selesai
+                <div>
+                  <p className="text-[10px] uppercase font-bold text-gray-400 mb-0.5">
+                    Durasi Analisis
                   </p>
-                  <p className="text-sm font-semibold text-gray-700">
-                    {previewData.waktu_selesai_periksa
-                      ? new Date(
-                          previewData.waktu_selesai_periksa,
-                        ).toLocaleString("id-ID", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        }) + " WIB"
-                      : "-"}
-                  </p>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <p className="text-[10px] font-bold text-gray-400 uppercase flex items-center gap-1">
-                    <Clock size={10} className="text-blue-500" /> Durasi
-                  </p>
-                  <p className="text-sm font-semibold text-gray-700">
+                  <p className="text-sm font-semibold text-emerald-700 bg-emerald-100/50 w-fit px-2 py-0.5 rounded border border-emerald-200">
                     {calculateDuration(
                       previewData.waktu_mulai_periksa,
                       previewData.waktu_selesai_periksa,
+                      previewData.updated_at
                     )}
                   </p>
                 </div>
@@ -740,32 +603,32 @@ export default function ValidationQueue({ onRefreshStats }) {
                             </tr>
 
                             {groupItems.map((test) => {
-                              const config = parseRefConfig(
-                                test.nilai_rujukan || test.range_normal,
-                              );
                               const gender = previewData.jenis_kelamin || "L";
-                              const displayRef = getDisplayRefRange(
-                                config,
-                                gender,
-                              );
+                              const displayRef = getDisplayRefRange(test, gender);
                               const status = smartAnalyzeResult(
                                 test.nilai,
-                                config,
-                                gender,
+                                test,
+                                gender
                               );
                               const isAbnormal = status !== "normal";
 
                               return (
                                 <tr
                                   key={test.id}
-                                  className={`hover:bg-gray-50 transition-colors ${isAbnormal ? "bg-red-50/30" : ""}`}
+                                  className={`hover:bg-gray-50 transition-colors ${
+                                    isAbnormal ? "bg-red-50/30" : ""
+                                  }`}
                                 >
                                   <td className="px-5 py-3 pl-8 font-semibold text-gray-700">
                                     {test.parameter_name}
                                   </td>
 
                                   <td
-                                    className={`px-5 py-3 text-center transition-colors ${isAbnormal ? "bg-red-100/50" : "bg-emerald-50/30"}`}
+                                    className={`px-5 py-3 text-center transition-colors ${
+                                      isAbnormal
+                                        ? "bg-red-100/50"
+                                        : "bg-emerald-50/30"
+                                    }`}
                                   >
                                     {editingTestId === test.id ? (
                                       <div className="flex items-center gap-2 justify-center">
@@ -775,7 +638,7 @@ export default function ValidationQueue({ onRefreshStats }) {
                                           onChange={(e) =>
                                             setEditValue(e.target.value)
                                           }
-                                          className="w-full max-w-[120px] px-2 py-1 text-sm border border-emerald-400 rounded focus:ring-2 focus:ring-emerald-200 outline-none text-center bg-white"
+                                          className="w-full max-w-[120px] px-2 py-1 text-sm border border-emerald-400 rounded focus:ring-2 focus:ring-emerald-200 outline-none text-center bg-white text-gray-900 font-semibold"
                                           autoFocus
                                         />
                                         <button
@@ -783,7 +646,7 @@ export default function ValidationQueue({ onRefreshStats }) {
                                             handleSaveEdit(test.id)
                                           }
                                           disabled={isSavingEdit}
-                                          className="p-1.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700"
+                                          className="p-1.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50"
                                         >
                                           {isSavingEdit ? (
                                             <Loader2
@@ -797,7 +660,7 @@ export default function ValidationQueue({ onRefreshStats }) {
                                         <button
                                           onClick={handleCancelEdit}
                                           disabled={isSavingEdit}
-                                          className="p-1.5 bg-gray-200 text-gray-600 rounded-lg hover:bg-gray-300"
+                                          className="p-1.5 bg-gray-200 text-gray-600 rounded-lg hover:bg-gray-300 disabled:opacity-50"
                                         >
                                           <XCircle size={14} />
                                         </button>
@@ -805,7 +668,11 @@ export default function ValidationQueue({ onRefreshStats }) {
                                     ) : (
                                       <div className="flex items-center justify-between group/cell relative">
                                         <span
-                                          className={`flex-1 flex items-center justify-center gap-1.5 text-base ${isAbnormal ? "text-red-600 font-extrabold" : "text-gray-900 font-bold"}`}
+                                          className={`flex-1 flex items-center justify-center gap-1.5 text-base ${
+                                            isAbnormal
+                                              ? "text-red-600 font-extrabold"
+                                              : "text-gray-900 font-bold"
+                                          }`}
                                         >
                                           {test.nilai}
                                           {status === "high" && (
@@ -820,13 +687,12 @@ export default function ValidationQueue({ onRefreshStats }) {
                                               className="text-red-500 stroke-[3px]"
                                             />
                                           )}
-                                          {status === "abnormal" &&
-                                            config.jenis !== "kuantitatif" && (
-                                              <AlertCircle
-                                                size={16}
-                                                className="text-red-500 stroke-[3px]"
-                                              />
-                                            )}
+                                          {status === "abnormal" && (
+                                            <AlertCircle
+                                              size={16}
+                                              className="text-red-500 stroke-[3px]"
+                                            />
+                                          )}
                                         </span>
                                         <button
                                           onClick={() => handleStartEdit(test)}
@@ -854,7 +720,7 @@ export default function ValidationQueue({ onRefreshStats }) {
                               );
                             })}
                           </tbody>
-                        ),
+                        )
                       )}
                   </table>
                 </div>
@@ -880,7 +746,7 @@ export default function ValidationQueue({ onRefreshStats }) {
                 <button
                   onClick={handleApprove}
                   disabled={processingAcc || editingTestId !== null}
-                  className={`px-6 py-2.5 rounded-xl text-white font-bold text-sm transition-all flex items-center gap-2 disabled:opacity-70 bg-gradient-to-r from-blue-600 to-cyan-600 hover:shadow-blue-200`}
+                  className="px-6 py-2.5 rounded-xl text-white font-bold text-sm transition-all flex items-center gap-2 disabled:opacity-70 bg-gradient-to-r from-blue-600 to-cyan-600 hover:shadow-blue-200"
                 >
                   {processingAcc ? (
                     <>
