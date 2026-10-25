@@ -41,12 +41,6 @@ export default function TestResultRow({
       {/* Kolom 1: Nama Parameter */}
       <td className="py-3 pl-8 font-semibold text-gray-700">
         {test.parameter_name}
-        {config.is_multi && (
-          <span className="block text-[10px] text-cyan-600 mt-0.5 font-medium">
-            *Rujukan disesuaikan (
-            {gender === "L" ? "Pria/Laki-laki" : "Wanita/Perempuan"})
-          </span>
-        )}
       </td>
 
       {/* Kolom 2: Metode */}

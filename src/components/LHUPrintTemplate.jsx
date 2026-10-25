@@ -4,16 +4,17 @@ import React, { useState, useEffect } from "react";
 import kopMailImg from "../assets/kop_mail.png";
 import QRCode from "react-qr-code";
 import api from "../api/axios";
-import { formatDate, formatTime } from "../utils/dateHelper";
-import {
-  parseRefConfig,
-  getDisplayRefRange,
-  smartAnalyzeResult,
-} from "../utils/testAnalyzer";
+import { formatDate } from "../utils/dateHelper";
+import { getDisplayRefRange, smartAnalyzeResult } from "../utils/testAnalyzer";
 
 // --- UI/UX RENDERER KHUSUS LHU ---
 const renderLhuReference = (test, gender) => {
-  if (test.deskripsi_rujukan && test.deskripsi_rujukan.trim() !== "") {
+  if (
+    test.deskripsi_rujukan &&
+    test.deskripsi_rujukan.trim() !== "" &&
+    !test.deskripsi_rujukan.trim().startsWith("{") &&
+    !test.deskripsi_rujukan.toLowerCase().includes("lihat parameter")
+  ) {
     const text = test.deskripsi_rujukan.trim();
 
     // Jika ada pemisah |, maka split berdasarkan |
@@ -41,7 +42,7 @@ const renderLhuReference = (test, gender) => {
     );
   }
 
-  // Menggunakan helper terpusat getDisplayRefRange dengan filter gender otomatis
+  // Gunakan analyzer terpusat yang otomatis menyesuaikan gender pasien
   return getDisplayRefRange(test, gender);
 };
 // ---------------------------------
@@ -61,7 +62,6 @@ export default function LHUPrintTemplate({ data }) {
           setAppSettings({
             signatureMode: res.data.data.signature_mode || "qr",
             kodeLaboratorium: res.data.data.kode_laboratorium || "-",
-            // Default true jika belum di set
             useKopSurat: res.data.data.use_kop_surat !== "false",
           });
         }
@@ -118,7 +118,7 @@ export default function LHUPrintTemplate({ data }) {
 
   return (
     <div className="lhu-print font-sans text-black max-w-[21cm] mx-auto print:w-full print:max-w-none relative">
-      {/* HEADER KOP SURAT */}
+      {/* HEADER KOP SURAT (Render Bersyarat) */}
       {appSettings.useKopSurat && (
         <div className="flex justify-between items-center mb-2">
           <img
@@ -294,7 +294,7 @@ export default function LHUPrintTemplate({ data }) {
             data.tests.map((test, idx) => {
               const patientGender = data.jenis_kelamin || "L";
 
-              // Fungsi analisis pintar hasil abnormal dengan penyesuaian gender pasien
+              // Analisis status abnormal disesuaikan dengan gender pasien
               const status = smartAnalyzeResult(
                 test.nilai,
                 test,
