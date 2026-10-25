@@ -1,3 +1,5 @@
+// src/features/lab/components/TestResultRow.jsx
+
 import React from "react";
 import { AlertCircle, ArrowUp, ArrowDown } from "lucide-react";
 import {
@@ -7,18 +9,23 @@ import {
   getValidReference,
 } from "../../../utils/testAnalyzer";
 
-export default function TestResultRow({ test, saving, onInputChange }) {
-  // 1. Cari nilai rujukan valid (otomatis lewati "Lihat parameter" ke deskripsi_rujukan / range_normal)
+export default function TestResultRow({
+  test,
+  gender: propGender,
+  saving,
+  onInputChange,
+}) {
+  // 1. Cari nilai rujukan valid dan tentukan gender pasien (Prioritas dari prop modal)
   const validRef = getValidReference(test);
   const config = parseRefConfig(validRef);
-  const gender = test.jenis_kelamin || "L";
+  const gender = propGender || test.jenis_kelamin || "L";
 
-  // 2. Dapatkan string tampilan & status analitik (High / Low / Normal)
+  // 2. Dapatkan string tampilan rujukan sesuai gender & status analitik (High / Low / Abnormal / Normal)
   const displayRef = getDisplayRefRange(test, gender);
   const status = smartAnalyzeResult(test.nilai, test, gender);
   const isAbnormal = status !== "normal" && test.nilai;
 
-  // 3. Tentukan warna input
+  // 3. Tentukan warna input berdasarkan status abnormal
   const inputClass = `w-full border rounded-lg px-3 py-2 outline-none transition-all font-medium ${
     isAbnormal
       ? "border-red-400 bg-red-50 text-red-700 focus:ring-2 focus:ring-red-500 shadow-sm"
@@ -34,9 +41,10 @@ export default function TestResultRow({ test, saving, onInputChange }) {
       {/* Kolom 1: Nama Parameter */}
       <td className="py-3 pl-8 font-semibold text-gray-700">
         {test.parameter_name}
-        {config.beda_gender && (
-          <span className="block text-[10px] text-gray-400 mt-0.5">
-            *Nilai rujukan {gender === "L" ? "Pria" : "Wanita"}
+        {config.is_multi && (
+          <span className="block text-[10px] text-cyan-600 mt-0.5 font-medium">
+            *Rujukan disesuaikan (
+            {gender === "L" ? "Pria/Laki-laki" : "Wanita/Perempuan"})
           </span>
         )}
       </td>
@@ -46,10 +54,10 @@ export default function TestResultRow({ test, saving, onInputChange }) {
         {test.metode || "-"}
       </td>
 
-      {/* Kolom 3: Nilai Rujukan */}
+      {/* Kolom 3: Nilai Rujukan (Tampil spesifik sesuai gender pasien) */}
       <td className="py-3 text-gray-600 text-xs font-medium">{displayRef}</td>
 
-      {/* Kolom 4: Input Hasil */}
+      {/* Kolom 4: Input Hasil Uji */}
       <td className="py-3 relative px-4">
         {config.jenis === "kualitatif" ? (
           <select
@@ -69,7 +77,6 @@ export default function TestResultRow({ test, saving, onInputChange }) {
           </select>
         ) : (
           <div className="relative">
-            {/* Menggunakan type="text" agar user bebas mengetik koma (,) maupun titik (.) */}
             <input
               type="text"
               className={`${inputClass} pr-8`}

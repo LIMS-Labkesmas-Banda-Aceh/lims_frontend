@@ -490,7 +490,7 @@ export default function Sidebar({
                       currentView === "logs" ? "text-cyan-600" : "text-gray-400"
                     }
                   />
-                  Audit Log & Aktivitas
+                  Logs & Aktivitas
                 </div>
               </button>
             </>

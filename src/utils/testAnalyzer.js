@@ -1,4 +1,4 @@
-// src/utils/testAnalyzer.js
+// src/utils/testAnalyzer.js (Frontend)
 
 export const normalizeString = (str) => {
   if (str === null || str === undefined) return "";
@@ -122,6 +122,10 @@ export const parseRefConfig = (rujukanInput) => {
   }
 };
 
+/**
+ * Memformat Nilai Rujukan untuk Tampilan Frontend:
+ * Jika gender pasien diset (L/P), otomatis memfilter rujukan yang sesuai.
+ */
 export const getDisplayRefRange = (configInput, gender) => {
   const refVal =
     typeof configInput === "object"
@@ -136,7 +140,43 @@ export const getDisplayRefRange = (configInput, gender) => {
 
   if (config.jenis === "kuantitatif") {
     if (config.is_multi && config.kuantitatif?.custom_refs?.length > 0) {
-      return config.kuantitatif.custom_refs
+      const refs = config.kuantitatif.custom_refs;
+
+      if (gender) {
+        const g = String(gender).toUpperCase().trim();
+        const mappedRef = refs.find((r) => {
+          const lbl = (r.label || "").toLowerCase().trim();
+          if (
+            g === "L" &&
+            (lbl.includes("laki") ||
+              lbl.includes("pria") ||
+              lbl === "l" ||
+              lbl === "lk")
+          )
+            return true;
+          if (
+            g === "P" &&
+            (lbl.includes("perem") ||
+              lbl.includes("wanita") ||
+              lbl === "p" ||
+              lbl === "pr")
+          )
+            return true;
+          return false;
+        });
+
+        if (
+          mappedRef &&
+          mappedRef.min !== undefined &&
+          mappedRef.max !== undefined &&
+          (mappedRef.min !== "" || mappedRef.max !== "")
+        ) {
+          return `${mappedRef.label}: ${mappedRef.min} - ${mappedRef.max}`;
+        }
+      }
+
+      // Fallback jika gender kosong/tidak cocok
+      return refs
         .map((ref) => `${ref.label}: ${ref.min}-${ref.max}`)
         .join(" | ");
     }
@@ -155,6 +195,9 @@ export const getDisplayRefRange = (configInput, gender) => {
   return typeof refVal === "string" ? refVal : "-";
 };
 
+/**
+ * Analisis Pintar Hasil Laboratorium di Frontend
+ */
 export const smartAnalyzeResult = (nilai, configInput, gender) => {
   if (nilai === null || nilai === undefined || String(nilai).trim() === "") {
     return "normal";
@@ -189,27 +232,30 @@ export const smartAnalyzeResult = (nilai, configInput, gender) => {
 
     if (config.is_multi && config.kuantitatif?.custom_refs) {
       const refs = config.kuantitatif.custom_refs;
-      const mappedRef = refs.find((r) => {
-        const lbl = (r.label || "").toLowerCase();
-        if (
-          gender === "L" &&
-          (lbl.includes("laki") ||
-            lbl.includes("pria") ||
-            lbl === "l" ||
-            lbl.includes("lk"))
-        )
-          return true;
-        if (
-          gender === "P" &&
-          (lbl.includes("perem") ||
-            lbl.includes("wanita") ||
-            lbl === "p" ||
-            lbl.includes("pr"))
-        )
-          return true;
-        return false;
-      });
-      if (mappedRef) target = mappedRef;
+      if (gender) {
+        const g = String(gender).toUpperCase().trim();
+        const mappedRef = refs.find((r) => {
+          const lbl = (r.label || "").toLowerCase().trim();
+          if (
+            g === "L" &&
+            (lbl.includes("laki") ||
+              lbl.includes("pria") ||
+              lbl === "l" ||
+              lbl === "lk")
+          )
+            return true;
+          if (
+            g === "P" &&
+            (lbl.includes("perem") ||
+              lbl.includes("wanita") ||
+              lbl === "p" ||
+              lbl === "pr")
+          )
+            return true;
+          return false;
+        });
+        if (mappedRef) target = mappedRef;
+      }
     }
 
     if (
@@ -228,7 +274,7 @@ export const smartAnalyzeResult = (nilai, configInput, gender) => {
     }
   }
 
-  // 3. Fallback: Analisis Rentang Teks Bebas (misal "4 - 11", "11 - 16", "35 - 50")
+  // 3. Fallback: Analisis Rentang Teks Bebas
   let rujukanStr = "";
   if (typeof configInput === "object") {
     rujukanStr = normalizeString(getValidReference(configInput));
@@ -249,8 +295,7 @@ export const smartAnalyzeResult = (nilai, configInput, gender) => {
     const minVal = parseFloat(rujukanStr.replace(">", "").trim());
     if (!isNaN(minVal) && valNum <= minVal) return "low";
   } else if (rujukanStr.includes("-")) {
-    // Regex ekstraksi angka rentang (misal "4 - 11")
-    const matches = rujukanStr.match(/([\d\.]+)\s*-\s*([\d\.]+)/);
+    const matches = rujukanStr.match(/([\d.]+)\s*-\s*([\d.]+)/);
     if (matches) {
       const minVal = parseFloat(matches[1]);
       const maxVal = parseFloat(matches[2]);

@@ -5,124 +5,14 @@ import kopMailImg from "../assets/kop_mail.png";
 import QRCode from "react-qr-code";
 import api from "../api/axios";
 import { formatDate, formatTime } from "../utils/dateHelper";
+import {
+  parseRefConfig,
+  getDisplayRefRange,
+  smartAnalyzeResult,
+} from "../utils/testAnalyzer";
 
-// --- SMART PARSER V2 ---
-const parseRefConfig = (rujukanString) => {
-  try {
-    if (!rujukanString) return { jenis: "teks", teks_bebas: "-" };
-
-    let minified;
-    if (typeof rujukanString === "string") {
-      if (!rujukanString.trim().startsWith("{")) {
-        return { jenis: "teks", teks_bebas: rujukanString };
-      }
-      try {
-        minified = JSON.parse(rujukanString);
-      } catch (e) {
-        return { jenis: "teks", teks_bebas: "Format terpotong / Data Lama" };
-      }
-    } else {
-      minified = rujukanString;
-    }
-
-    if (minified.jenis) return minified;
-
-    if (minified.j === "kan") {
-      // Struktur baru dengan custom_refs
-      const parsed = {
-        jenis: "kuantitatif",
-        is_multi: minified.m || minified.bg || false,
-        kuantitatif: {
-          umum: minified.u || { min: "", max: "" },
-          custom_refs: [],
-        },
-      };
-
-      // Handle data lama (Backward compatibility)
-      if (minified.bg !== undefined) {
-        if (minified.L)
-          parsed.kuantitatif.custom_refs.push({
-            label: "Laki-laki",
-            min: minified.L.min,
-            max: minified.L.max,
-          });
-        if (minified.P)
-          parsed.kuantitatif.custom_refs.push({
-            label: "Perempuan",
-            min: minified.P.min,
-            max: minified.P.max,
-          });
-      }
-      // Handle data dinamis baru
-      else if (minified.r && Array.isArray(minified.r)) {
-        parsed.kuantitatif.custom_refs = minified.r.map((ref) => ({
-          label: ref.l,
-          min: ref.mn,
-          max: ref.mx,
-        }));
-      }
-      return parsed;
-    } else if (minified.j === "kal") {
-      return {
-        jenis: "kualitatif",
-        kualitatif: {
-          opsi: minified.o || "Negatif, Positif",
-          normal: minified.n || "Negatif",
-        },
-      };
-    } else if (minified.j === "txt") {
-      return {
-        jenis: "teks",
-        teks_bebas: minified.v || "-",
-      };
-    }
-
-    return { jenis: "teks", teks_bebas: "-" };
-  } catch {
-    return { jenis: "teks", teks_bebas: "Format tidak valid" };
-  }
-};
-
-// cek data abnormal
-const checkIsAbnormal = (nilai, config) => {
-  if (!nilai || !config) return false;
-
-  const valNum = parseFloat(String(nilai).replace(/,/g, "."));
-
-  // Jika rujukan terbaca sebagai format terstruktur (kuantitatif)
-  if (config.jenis === "kuantitatif") {
-    if (isNaN(valNum)) return false;
-    const target = config.kuantitatif?.umum;
-    if (target && target.min !== "" && target.max !== "") {
-      return valNum < parseFloat(target.min) || valNum > parseFloat(target.max);
-    }
-  }
-
-  // FALLBACK UNTUK TEKS / DATA LAMA (Membaca langsung dari string rujukan)
-  const rujukanStr = (config.teks_bebas || "").trim();
-  if (rujukanStr && !isNaN(valNum)) {
-    if (rujukanStr.startsWith("<")) {
-      const maxVal = parseFloat(rujukanStr.replace("<", "").trim());
-      return valNum >= maxVal;
-    }
-
-    if (rujukanStr.startsWith("≥") || rujukanStr.startsWith(">=")) {
-      const minVal = parseFloat(rujukanStr.replace(/[≥>=]/g, "").trim());
-      return valNum < minVal;
-    }
-
-    if (rujukanStr.includes("-")) {
-      const parts = rujukanStr.split("-").map((v) => parseFloat(v.trim()));
-      if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
-        return valNum < parts[0] || valNum > parts[1];
-      }
-    }
-  }
-
-  return false;
-};
 // --- UI/UX RENDERER KHUSUS LHU ---
-const renderLhuReference = (test) => {
+const renderLhuReference = (test, gender) => {
   if (test.deskripsi_rujukan && test.deskripsi_rujukan.trim() !== "") {
     const text = test.deskripsi_rujukan.trim();
 
@@ -151,44 +41,8 @@ const renderLhuReference = (test) => {
     );
   }
 
-  // Jika kosong, fallback ke parser konfigurasi JSON
-  const config = parseRefConfig(test.nilai_rujukan || test.range_normal);
-  const satuan = test.satuan;
-
-  if (!config) return "-";
-
-  const unitText =
-    satuan && satuan !== "-" && satuan.trim() !== "" ? ` ${satuan}` : "";
-
-  if (config.jenis === "teks") return config.teks_bebas || "-";
-  if (config.jenis === "kualitatif") return config.kualitatif?.normal || "-";
-
-  if (config.jenis === "kuantitatif") {
-    if (config.is_multi && config.kuantitatif?.custom_refs?.length > 0) {
-      return (
-        <div className="text-left inline-block text-[11px] leading-relaxed">
-          {config.kuantitatif.custom_refs.map((ref, idx) => (
-            <div key={idx}>
-              <span className="font-semibold">{ref.label}</span> :{" "}
-              {ref.min || "-"} - {ref.max || "-"} {unitText}
-            </div>
-          ))}
-        </div>
-      );
-    } else {
-      const umum = config.kuantitatif?.umum;
-      if (
-        umum &&
-        umum.min !== undefined &&
-        umum.max !== undefined &&
-        umum.min !== "" &&
-        umum.max !== ""
-      ) {
-        return `${umum.min} - ${umum.max}${unitText}`;
-      }
-    }
-  }
-  return "-";
+  // Menggunakan helper terpusat getDisplayRefRange dengan filter gender otomatis
+  return getDisplayRefRange(test, gender);
 };
 // ---------------------------------
 
@@ -221,16 +75,13 @@ export default function LHUPrintTemplate({ data }) {
   if (!data) return null;
 
   const extractTestCategory = () => {
-    // Jika data tests memiliki pemeriksaan_name dari backend, ambil nama induk yang paling dominan/pertama
     if (data.tests && data.tests.length > 0) {
-      // Ambil pemeriksaan_name dari baris tes pertama (yang sudah membawa nama induk paket/kategori cerdas)
       const firstParentName = data.tests[0].pemeriksaan_name;
       if (firstParentName && firstParentName.trim() !== "") {
         return firstParentName.toUpperCase();
       }
     }
 
-    // Fallback ke jenis_pemeriksaan jika tests kosong
     if (!data.jenis_pemeriksaan) return "PEMERIKSAAN LABORATORIUM";
     return data.jenis_pemeriksaan
       .replace(/\(\d+\)/g, "")
@@ -267,7 +118,7 @@ export default function LHUPrintTemplate({ data }) {
 
   return (
     <div className="lhu-print font-sans text-black max-w-[21cm] mx-auto print:w-full print:max-w-none relative">
-      {/* HEADER KOP SURAT (Render Bersyarat) */}
+      {/* HEADER KOP SURAT */}
       {appSettings.useKopSurat && (
         <div className="flex justify-between items-center mb-2">
           <img
@@ -281,7 +132,6 @@ export default function LHUPrintTemplate({ data }) {
         </div>
       )}
 
-      {/* Jika kop surat disembunyikan, berikan sedikit padding atas pengganti ruang agar tidak mentok ujung kertas */}
       {!appSettings.useKopSurat && <div className="pt-10"></div>}
 
       <h3 className="text-center font-bold text-lg mb-2 mt-4">
@@ -442,12 +292,15 @@ export default function LHUPrintTemplate({ data }) {
           </tr>
           {data.tests &&
             data.tests.map((test, idx) => {
-              const config = parseRefConfig(
-                test.nilai_rujukan || test.range_normal,
-              );
+              const patientGender = data.jenis_kelamin || "L";
 
-              // Fungsi cek hasil uji ini abnormal
-              const isAbnormal = checkIsAbnormal(test.nilai, config);
+              // Fungsi analisis pintar hasil abnormal dengan penyesuaian gender pasien
+              const status = smartAnalyzeResult(
+                test.nilai,
+                test,
+                patientGender,
+              );
+              const isAbnormal = status !== "normal" && test.nilai;
 
               return (
                 <tr
@@ -470,7 +323,7 @@ export default function LHUPrintTemplate({ data }) {
                     )}
                   </td>
                   <td className="border border-black p-2 text-center align-middle">
-                    {renderLhuReference(test)}
+                    {renderLhuReference(test, patientGender)}
                   </td>
                   <td className="border border-black p-2 text-center">
                     {test.satuan}
@@ -548,8 +401,6 @@ export default function LHUPrintTemplate({ data }) {
           <p className="font-bold text-sm underline">{validatorName}</p>
         </div>
       </div>
-
-      {/* <div className="lhu-page-number"></div> */}
     </div>
   );
 }

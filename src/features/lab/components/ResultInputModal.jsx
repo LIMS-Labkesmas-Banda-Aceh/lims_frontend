@@ -32,6 +32,8 @@ export default function ResultInputModal({
   const [kondisiSampel, setKondisiSampel] = useState(
     initialKondisiSampel || "",
   );
+  // State untuk menyimpan Jenis Kelamin Pasien ("L" / "P")
+  const [jenisKelamin, setJenisKelamin] = useState("");
 
   useEffect(() => {
     const fetchData = async () => {
@@ -47,6 +49,8 @@ export default function ResultInputModal({
             setJenisSpesimen(registration.jenis_spesimen);
           if (registration.kondisi_sampel)
             setKondisiSampel(registration.kondisi_sampel);
+          if (registration.jenis_kelamin)
+            setJenisKelamin(registration.jenis_kelamin);
         }
       } catch (e) {
         console.error("Error fetching modal data:", e);
@@ -212,6 +216,7 @@ export default function ResultInputModal({
                     <TestResultRow
                       key={test.id}
                       test={test}
+                      gender={jenisKelamin}
                       saving={saving}
                       onInputChange={handleInputChange}
                     />

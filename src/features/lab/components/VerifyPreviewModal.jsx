@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import {
+  parseRefConfig,
   getDisplayRefRange,
   smartAnalyzeResult,
 } from "../../../utils/testAnalyzer";
@@ -112,6 +113,8 @@ export default function VerifyPreviewModal({
     return `${mins} menit`;
   };
 
+  const patientGender = previewData?.jenis_kelamin || "L";
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
       <div className="bg-white rounded-2xl w-full max-w-5xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
@@ -139,8 +142,11 @@ export default function VerifyPreviewModal({
               <p className="text-[10px] uppercase font-bold text-gray-400 mb-0.5">
                 Nama Pasien
               </p>
-              <p className="font-bold text-gray-800">
+              <p className="font-bold text-gray-800 flex items-center gap-1.5">
                 {previewData.nama_pasien}
+                <span className="text-xs px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold border border-emerald-200">
+                  {patientGender === "L" ? "L" : "P"}
+                </span>
               </p>
             </div>
             <div>
@@ -232,12 +238,15 @@ export default function VerifyPreviewModal({
                           </td>
                         </tr>
                         {groupItems.map((test) => {
-                          const gender = previewData.jenis_kelamin || "L";
-                          const displayRef = getDisplayRefRange(test, gender);
+                          const config = parseRefConfig(test);
+                          const displayRef = getDisplayRefRange(
+                            test,
+                            patientGender,
+                          );
                           const status = smartAnalyzeResult(
                             test.nilai,
                             test,
-                            gender,
+                            patientGender,
                           );
                           const isAbnormal = status !== "normal";
 
@@ -250,6 +259,15 @@ export default function VerifyPreviewModal({
                             >
                               <td className="px-5 py-3 pl-8 font-semibold text-gray-700">
                                 {test.parameter_name}
+                                {config.is_multi && (
+                                  <span className="block text-[10px] text-emerald-600 mt-0.5 font-medium">
+                                    *Rujukan disesuaikan (
+                                    {patientGender === "L"
+                                      ? "Pria/Laki-laki"
+                                      : "Wanita/Perempuan"}
+                                    )
+                                  </span>
+                                )}
                               </td>
                               <td
                                 className={`px-5 py-3 text-center transition-colors ${
