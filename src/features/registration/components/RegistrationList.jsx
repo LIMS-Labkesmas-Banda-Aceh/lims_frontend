@@ -1,17 +1,14 @@
+// src/components/registrations/RegistrationList.jsx
+
 import { useState, useMemo, useEffect } from "react";
 import {
   Eye,
   Edit,
   Trash2,
-  MoreHorizontal,
   Wallet,
   FileText,
   Search,
   ArrowUpDown,
-  Calendar,
-  ListFilter,
-  ArrowRight,
-  AlertCircle,
   ChevronLeft,
   ChevronRight,
   Send,
@@ -61,18 +58,6 @@ export default function RegistrationList({
     setCurrentPage(1);
   }, [searchTerm, rowsLimit, selectedInstalasiFilter]);
 
-  const formatDateSafe = (dateString) => {
-    if (!dateString) return "-";
-    try {
-      return new Date(dateString).toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "short",
-      });
-    } catch (e) {
-      return "-";
-    }
-  };
-
   const formatRupiah = (num) => {
     return new Intl.NumberFormat("id-ID", {
       style: "currency",
@@ -98,13 +83,33 @@ export default function RegistrationList({
     navigate(`/registrations/edit/${id}`);
   };
 
+  // Kirim lab sample rujukan
+  const handleSendToLab = async (id, noReg) => {
+    if (!confirm(`Kirim registrasi rujukan ${noReg} langsung ke Laboratorium?`))
+      return;
+    try {
+      const res = await api.put(`/registrations/${id}/send-to-lab`);
+      if (res.data.success) {
+        toast.success(
+          res.data.message || "Sampel berhasil diteruskan ke Laboratorium",
+        );
+        if (onRefresh) onRefresh();
+      }
+    } catch (error) {
+      console.error("Error sending to lab:", error);
+      toast.error(
+        error.response?.data?.message ||
+          "Gagal mengirim sampel ke laboratorium",
+      );
+    }
+  };
+
   // --- LOGIC: FILTERING & SORTING ---
   const processedData = useMemo(() => {
     if (!data) return [];
 
     let result = [...data];
 
-    // 1. Filter Berdasarkan Instalasi yang dipilih dari tombol filter
     if (selectedInstalasiFilter !== "") {
       const selectedInstalasiObj = instalasiList.find(
         (i) => i.id === selectedInstalasiFilter,
@@ -115,10 +120,8 @@ export default function RegistrationList({
         selectedInstalasiObj?.nama_instalasi?.toLowerCase() || "";
 
       result = result.filter((item) => {
-        // A. Cek langsung jika item memiliki instalasi_id
         if (item.instalasi_id === selectedInstalasiFilter) return true;
 
-        // B. Cek melalui relasi registration_details -> master_pemeriksaan -> instalasi_id
         if (
           item.registration_details &&
           Array.isArray(item.registration_details)
@@ -131,7 +134,6 @@ export default function RegistrationList({
           if (matchDetail) return true;
         }
 
-        // Cek untuk data Kesling berdasarkan kategori atau nomor sampel / jenis pemeriksaan
         if (item.kategori && targetNamaInstalasi) {
           const matchKategori = item.kategori
             .toLowerCase()
@@ -154,7 +156,6 @@ export default function RegistrationList({
       });
     }
 
-    // Searching
     if (searchTerm && !isDashboard) {
       const lowerTerm = searchTerm.toLowerCase();
       result = result.filter(
@@ -172,7 +173,6 @@ export default function RegistrationList({
       );
     }
 
-    // Sorting
     result.sort((a, b) => {
       const dateA = new Date(
         a?.created_at || a?.tgl_daftar || a?.tgl_penerimaan,
@@ -196,7 +196,7 @@ export default function RegistrationList({
     instalasiList,
     isDashboard,
   ]);
-  // --- LOGIC: PAGINATION ---
+
   const paginatedData = useMemo(() => {
     const startIndex = (currentPage - 1) * rowsLimit;
     return processedData.slice(startIndex, startIndex + rowsLimit);
@@ -245,7 +245,6 @@ export default function RegistrationList({
           : "max-w-7xl mx-auto space-y-6 animate-fade-in p-2 md:p-0"
       }
     >
-      {/* --- HEADER SECTION --- */}
       {!isDashboard && (
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-4">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -294,7 +293,6 @@ export default function RegistrationList({
             </div>
           </div>
 
-          {/* --- TOMBOL FILTER INSTALASI --- */}
           <div className="flex items-center gap-2 overflow-x-auto pt-2 border-t border-gray-100 custom-scrollbar">
             <Filter size={16} className="text-gray-400 shrink-0 mr-2" />
             <button
@@ -329,7 +327,6 @@ export default function RegistrationList({
         </div>
       )}
 
-      {/* --- TABLE CARD --- */}
       <div className={containerClass}>
         <div className="overflow-x-auto min-h-[150px]">
           <table className="w-full text-left text-sm">
@@ -432,6 +429,20 @@ export default function RegistrationList({
 
                       <td className="px-6 py-4 text-center">
                         <div className="flex justify-center items-center gap-1">
+                          {/* === [TAMBAHAN]: TOMBOL KIRIM KE LAB KHUSUS RUJUKAN TERDAFTAR === */}
+                          {item.asal_sampel === "Rujukan" &&
+                            item.status === "terdaftar" && (
+                              <button
+                                onClick={() =>
+                                  handleSendToLab(item.id, item.no_reg)
+                                }
+                                className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-xl transition-colors"
+                                title="Kirim Langsung ke Lab (Sampel Rujukan)"
+                              >
+                                <Send size={18} />
+                              </button>
+                            )}
+
                           {/* TOMBOL LIHAT DETAIL */}
                           <button
                             onClick={() => onViewDetail(item)}
@@ -468,7 +479,6 @@ export default function RegistrationList({
           </table>
         </div>
 
-        {/* --- PAGINATION FOOTER --- */}
         {processedData.length > 0 && (
           <div className="bg-gray-50/50 px-6 py-4 border-t border-gray-100 flex justify-between items-center text-xs font-bold text-gray-500">
             <span>Total: {processedData.length} Data</span>

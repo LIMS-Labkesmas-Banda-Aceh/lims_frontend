@@ -1,5 +1,3 @@
-// src/utils/testAnalyzer.js (atau backend/src/utils/testAnalyzer.js)
-
 export const normalizeString = (str) => {
   if (str === null || str === undefined) return "";
   return String(str).trim().replace(/[–—]/g, "-").replace(/,/g, ".");
@@ -49,7 +47,7 @@ export const getValidReference = (testObj) => {
     return testObj;
   }
 
-  // 1. Utamakan kandidat yang berisi JSON terstruktur
+  // Utamakan kandidat yang berisi JSON terstruktur
   const jsonCandidate = [
     testObj.nilai_rujukan,
     testObj.deskripsi_rujukan,
@@ -64,7 +62,7 @@ export const getValidReference = (testObj) => {
 
   if (jsonCandidate) return jsonCandidate;
 
-  // 2. Fallback ke prioritas teks biasa
+  // Fallback ke prioritas teks biasa
   const candidates = [
     testObj.deskripsi_rujukan,
     testObj.range_normal,
@@ -256,22 +254,26 @@ export const smartAnalyzeResult = (nilai, configInput, gender) => {
     return "normal";
   }
 
-  const valNum = parseFloat(normalizeString(nilai));
-  if (isNaN(valNum)) return "normal";
-
   const config = parseRefConfig(refVal);
+  const valStrClean = String(nilai).trim().toLowerCase();
 
-  // 1. Analisis Kualitatif
+  //  Analisis Kualitatif (Diproses sebelum konversi angka agar opsi teks/kualitatif berfungsi presisi) ===
   if (config.jenis === "kualitatif") {
-    const valStr = String(nilai).trim().toLowerCase();
     const expected = String(config.kualitatif?.normal || "")
       .trim()
       .toLowerCase();
-    return valStr !== expected ? "abnormal" : "normal";
+
+    if (!expected) return "normal";
+
+    // Mengecek apakah input hasil tidak sama dengan nilai rujukan normal yang dikonfigurasi
+    return valStrClean !== expected ? "abnormal" : "normal";
   }
 
-  // 2. Analisis Kuantitatif
-  if (config.jenis === "kuantitatif") {
+  // Konversi angka untuk analisis Kuantitatif & Teks Bebas
+  const valNum = parseFloat(normalizeString(nilai));
+
+  // Analisis Kuantitatif
+  if (config.jenis === "kuantitatif" && !isNaN(valNum)) {
     let target = config.kuantitatif?.umum;
 
     if (config.is_multi && config.kuantitatif?.custom_refs) {
@@ -323,7 +325,7 @@ export const smartAnalyzeResult = (nilai, configInput, gender) => {
     }
   }
 
-  // 3. Fallback: Analisis Teks Bebas (jika berbentuk string "L: 3.5 - 7.2 | P: 2.6 - 6.0")
+  // 3. Fallback Fleksibel: Analisis Teks Bebas (Regex Tingkat Lanjut)
   let rujukanStr = "";
   if (typeof configInput === "object") {
     rujukanStr = normalizeString(getValidReference(configInput));
@@ -331,6 +333,7 @@ export const smartAnalyzeResult = (nilai, configInput, gender) => {
     rujukanStr = normalizeString(config.teks_bebas || refVal);
   }
 
+  // Pemisah Multi-Gender Teks Bebas (L: ... | P: ...)
   if (rujukanStr.includes("|") || rujukanStr.includes(";")) {
     const parts = rujukanStr.split(/[|;]/);
     const female = isFemale(gender);
@@ -358,25 +361,51 @@ export const smartAnalyzeResult = (nilai, configInput, gender) => {
     if (matchedPart) rujukanStr = matchedPart;
   }
 
-  if (rujukanStr.startsWith("≤") || rujukanStr.startsWith("<=")) {
-    const maxVal = parseFloat(rujukanStr.replace(/^<=|^≤/, "").trim());
-    if (!isNaN(maxVal) && valNum > maxVal) return "high";
-  } else if (rujukanStr.startsWith("<")) {
-    const maxVal = parseFloat(rujukanStr.replace("<", "").trim());
-    if (!isNaN(maxVal) && valNum >= maxVal) return "high";
-  } else if (rujukanStr.startsWith("≥") || rujukanStr.startsWith(">=")) {
-    const minVal = parseFloat(rujukanStr.replace(/^>=|^≥/, "").trim());
-    if (!isNaN(minVal) && valNum < minVal) return "low";
-  } else if (rujukanStr.startsWith(">")) {
-    const minVal = parseFloat(rujukanStr.replace(">", "").trim());
-    if (!isNaN(minVal) && valNum <= minVal) return "low";
-  } else if (rujukanStr.includes("-")) {
-    const matches = rujukanStr.match(/([\d.]+)\s*-\s*([\d.]+)/);
-    if (matches) {
-      const minVal = parseFloat(matches[1]);
-      const maxVal = parseFloat(matches[2]);
+  const cleanStr = rujukanStr.replace(/\s+/g, "");
+
+  // === [PERBAIKAN 2]: Percabangan Evaluasi Berbasis Angka vs Teks Bebas ===
+  if (!isNaN(valNum)) {
+    // Evaluasi berbasis angka dengan Regex Tangguh
+    const lteMatch = cleanStr.match(/(?:<=|≤)([\d.]+)/);
+    if (lteMatch) {
+      const maxVal = parseFloat(lteMatch[1]);
+      if (!isNaN(maxVal) && valNum > maxVal) return "high";
+      return "normal";
+    }
+
+    const ltMatch = cleanStr.match(/<([\d.]+)/);
+    if (ltMatch) {
+      const maxVal = parseFloat(ltMatch[1]);
+      if (!isNaN(maxVal) && valNum >= maxVal) return "high";
+      return "normal";
+    }
+
+    const gteMatch = cleanStr.match(/(?:>=|≥)([\d.]+)/);
+    if (gteMatch) {
+      const minVal = parseFloat(gteMatch[1]);
+      if (!isNaN(minVal) && valNum < minVal) return "low";
+      return "normal";
+    }
+
+    const gtMatch = cleanStr.match(/>([\d.]+)/);
+    if (gtMatch) {
+      const minVal = parseFloat(gtMatch[1]);
+      if (!isNaN(minVal) && valNum <= minVal) return "low";
+      return "normal";
+    }
+
+    const rangeMatch = cleanStr.match(/([\d.]+)-([\d.]+)/);
+    if (rangeMatch) {
+      const minVal = parseFloat(rangeMatch[1]);
+      const maxVal = parseFloat(rangeMatch[2]);
       if (!isNaN(minVal) && valNum < minVal) return "low";
       if (!isNaN(maxVal) && valNum > maxVal) return "high";
+    }
+  } else {
+    // Evaluasi berbasis teks bebas murni (misal: "Tidak Terdeteksi" atau "Negatif")
+    const cleanRefText = rujukanStr.trim().toLowerCase();
+    if (cleanRefText && cleanRefText !== "-") {
+      return valStrClean !== cleanRefText ? "abnormal" : "normal";
     }
   }
 
