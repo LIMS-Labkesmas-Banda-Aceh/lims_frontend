@@ -1,5 +1,3 @@
-// UI modal form untuk menambah atau mengedit data pemeriksaan lab
-
 import React from "react";
 import {
   X,
@@ -16,8 +14,20 @@ import {
   Activity,
   ClipboardList,
   Building2,
-  Trash2
+  Trash2,
 } from "lucide-react";
+
+// Import komponen Shadcn UI
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+
 import ReferenceValueBuilder from "./ReferenceValueBuilder";
 
 export default function PemeriksaanModal({
@@ -35,46 +45,62 @@ export default function PemeriksaanModal({
   onSubmit,
   submitLoading,
 }) {
-  if (!isOpen) return null;
-
   const handlePriceChange = (e) =>
     setFormData({ ...formData, harga: e.target.value.replaceAll(/\D/g, "") });
+
   const getFormattedPrice = (price) =>
     !price && price !== 0 ? "" : new Intl.NumberFormat("id-ID").format(price);
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-[850px] overflow-hidden flex flex-col max-h-[90vh] ring-1 ring-gray-200">
-        <div className="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-white sticky top-0 z-10">
-          <h3 className="font-extrabold text-xl text-gray-800 flex items-center gap-3">
-            <div className="p-2 bg-cyan-50 text-cyan-600 rounded-xl">
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[850px] p-0 overflow-hidden bg-gray-50 border-0 shadow-2xl rounded-3xl max-h-[90vh] flex flex-col">
+        {/* HEADER */}
+        <DialogHeader className="px-6 py-5 border-b border-gray-100 bg-white sticky top-0 z-10 flex flex-row justify-between items-center">
+          <DialogTitle className="font-extrabold text-xl text-gray-800 flex items-center gap-3">
+            <div className="p-2 bg-[#07b8a3]/10 text-[#07b8a3] rounded-xl">
               {isEditing ? <Edit2 size={20} /> : <Plus size={20} />}
             </div>
             {isEditing ? "Edit Data Pemeriksaan" : "Tambah Pemeriksaan Baru"}
-          </h3>
-          <button
+          </DialogTitle>
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-full p-2 transition-all"
+            className="text-gray-400 hover:text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-full h-9 w-9"
           >
             <X size={20} strokeWidth={2.5} />
-          </button>
-        </div>
+          </Button>
+        </DialogHeader>
 
-        <div className="overflow-y-auto p-6 md:p-8 custom-scrollbar bg-gray-50/50">
+        {/* BODY */}
+        <div className="overflow-y-auto p-6 md:p-8 custom-scrollbar">
           <form id="masterForm" onSubmit={onSubmit} className="space-y-8">
+            {/* TIPE PEMERIKSAAN TOGGLE */}
             <div className="bg-white p-2 rounded-2xl border border-gray-200 shadow-sm flex flex-col sm:flex-row gap-2">
               <div
                 onClick={() => setFormData({ ...formData, tipe: "tunggal" })}
-                className={`cursor-pointer rounded-xl p-4 flex items-center gap-4 transition-all flex-1 ${formData.tipe === "tunggal" ? "bg-cyan-50 border-cyan-500 ring-2 ring-cyan-500/20" : "hover:bg-gray-50 border border-transparent"}`}
+                className={`cursor-pointer rounded-xl p-4 flex items-center gap-4 transition-all flex-1 ${
+                  formData.tipe === "tunggal"
+                    ? "bg-[#07b8a3]/5 border-[#07b8a3] ring-2 ring-[#07b8a3]/20"
+                    : "hover:bg-gray-50 border border-transparent"
+                }`}
               >
                 <div
-                  className={`p-3 rounded-full transition-colors ${formData.tipe === "tunggal" ? "bg-cyan-600 text-white shadow-md" : "bg-gray-100 text-gray-400"}`}
+                  className={`p-3 rounded-full transition-colors ${
+                    formData.tipe === "tunggal"
+                      ? "bg-[#07b8a3] text-white shadow-md"
+                      : "bg-gray-100 text-gray-400"
+                  }`}
                 >
                   <FileText size={24} />
                 </div>
                 <div>
                   <p
-                    className={`font-bold text-base transition-colors ${formData.tipe === "tunggal" ? "text-cyan-900" : "text-gray-600"}`}
+                    className={`font-bold text-base transition-colors ${
+                      formData.tipe === "tunggal"
+                        ? "text-[#058172]"
+                        : "text-gray-600"
+                    }`}
                   >
                     Pemeriksaan Tunggal
                   </p>
@@ -86,16 +112,28 @@ export default function PemeriksaanModal({
               <div className="hidden sm:block w-px bg-gray-100 my-2"></div>
               <div
                 onClick={() => setFormData({ ...formData, tipe: "paket" })}
-                className={`cursor-pointer rounded-xl p-4 flex items-center gap-4 transition-all flex-1 ${formData.tipe === "paket" ? "bg-purple-50 border-purple-500 ring-2 ring-purple-500/20" : "hover:bg-gray-50 border border-transparent"}`}
+                className={`cursor-pointer rounded-xl p-4 flex items-center gap-4 transition-all flex-1 ${
+                  formData.tipe === "paket"
+                    ? "bg-purple-50 border-purple-500 ring-2 ring-purple-500/20"
+                    : "hover:bg-gray-50 border border-transparent"
+                }`}
               >
                 <div
-                  className={`p-3 rounded-full transition-colors ${formData.tipe === "paket" ? "bg-purple-600 text-white shadow-md" : "bg-gray-100 text-gray-400"}`}
+                  className={`p-3 rounded-full transition-colors ${
+                    formData.tipe === "paket"
+                      ? "bg-purple-600 text-white shadow-md"
+                      : "bg-gray-100 text-gray-400"
+                  }`}
                 >
                   <Package size={24} />
                 </div>
                 <div>
                   <p
-                    className={`font-bold text-base transition-colors ${formData.tipe === "paket" ? "text-purple-900" : "text-gray-600"}`}
+                    className={`font-bold text-base transition-colors ${
+                      formData.tipe === "paket"
+                        ? "text-purple-900"
+                        : "text-gray-600"
+                    }`}
                   >
                     Paket Pemeriksaan
                   </p>
@@ -106,14 +144,16 @@ export default function PemeriksaanModal({
               </div>
             </div>
 
+            {/* INSTALASI & KATEGORI */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
               <div className="space-y-2">
                 <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
-                  <Building2 size={16} className="text-cyan-600" /> Instalasi
+                  <Building2 size={16} className="text-[#07b8a3]" /> Instalasi
                   Tujuan
                 </label>
+                {/* Menggunakan elemen select standar karena perlu custom logic & mapping option yang kompleks, namun distyle seperti Shadcn Input */}
                 <select
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 hover:bg-white focus:border-cyan-500 outline-none text-sm font-medium text-gray-700 cursor-pointer"
+                  className="flex h-11 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-700 font-medium hover:bg-white focus:outline-none focus:ring-2 focus:ring-[#07b8a3] focus:border-transparent transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                   value={formData.instalasi_id}
                   onChange={(e) =>
                     setFormData({ ...formData, instalasi_id: e.target.value })
@@ -132,13 +172,13 @@ export default function PemeriksaanModal({
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
-                  <Tag size={16} className="text-cyan-600" /> Kategori Kelompok
+                  <Tag size={16} className="text-[#07b8a3]" /> Kategori Kelompok
                 </label>
-                <input
+                <Input
                   type="text"
                   required
                   list="kategori-list"
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 hover:bg-white focus:border-cyan-500 outline-none text-sm font-medium text-gray-700"
+                  className="h-11 rounded-xl bg-gray-50 hover:bg-white focus-visible:ring-[#07b8a3]"
                   value={formData.kategori}
                   onChange={(e) =>
                     setFormData({ ...formData, kategori: e.target.value })
@@ -153,16 +193,17 @@ export default function PemeriksaanModal({
               </div>
             </div>
 
+            {/* NAMA & HARGA */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
               <div className="space-y-2">
                 <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
-                  <Beaker size={16} className="text-cyan-600" /> Nama / Judul
+                  <Beaker size={16} className="text-[#07b8a3]" /> Nama / Judul
                   Pemeriksaan
                 </label>
-                <input
+                <Input
                   type="text"
                   required
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 hover:bg-white focus:border-cyan-500 outline-none text-sm font-bold text-gray-900"
+                  className="h-11 rounded-xl bg-gray-50 hover:bg-white font-bold text-gray-900 focus-visible:ring-[#07b8a3]"
                   value={formData.nama_pemeriksaan}
                   onChange={(e) =>
                     setFormData({
@@ -179,14 +220,14 @@ export default function PemeriksaanModal({
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
-                  <DollarSign size={16} className="text-cyan-600" /> Harga /
+                  <DollarSign size={16} className="text-[#07b8a3]" /> Harga /
                   Tarif (Rp)
                 </label>
-                <input
+                <Input
                   type="text"
                   inputMode="numeric"
                   required
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 hover:bg-white focus:border-cyan-500 outline-none text-sm font-mono font-bold text-cyan-700"
+                  className="h-11 rounded-xl bg-gray-50 hover:bg-white font-mono font-bold text-[#058172] focus-visible:ring-[#07b8a3]"
                   value={getFormattedPrice(formData.harga)}
                   onChange={handlePriceChange}
                   placeholder="0"
@@ -194,74 +235,79 @@ export default function PemeriksaanModal({
               </div>
             </div>
 
+            {/* KONTEN BERDASARKAN TIPE */}
             {formData.tipe === "tunggal" ? (
-              <div className="animate-fade-in bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
+              <div className="animate-fade-in space-y-6">
+                <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
+                        <Scale size={16} className="text-[#07b8a3]" /> Satuan
+                        Ukur
+                      </label>
+                      <Input
+                        type="text"
+                        className="h-11 rounded-xl bg-gray-50 hover:bg-white focus-visible:ring-[#07b8a3]"
+                        value={formData.satuan}
+                        onChange={(e) =>
+                          setFormData({ ...formData, satuan: e.target.value })
+                        }
+                        placeholder="Cth: mg/dL, /uL"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
+                        <ClipboardList size={16} className="text-[#07b8a3]" />{" "}
+                        Metode Uji
+                      </label>
+                      <Input
+                        type="text"
+                        className="h-11 rounded-xl bg-gray-50 hover:bg-white focus-visible:ring-[#07b8a3]"
+                        value={formData.metode}
+                        onChange={(e) =>
+                          setFormData({ ...formData, metode: e.target.value })
+                        }
+                        placeholder="Cth: Hexokinase, Strip Test"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 pt-2">
                     <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
-                      <Scale size={16} className="text-cyan-600" /> Satuan Ukur
+                      <Activity size={16} className="text-[#07b8a3]" />{" "}
+                      Pengaturan Nilai Rujukan / Normal
                     </label>
-                    <input
-                      type="text"
-                      className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 hover:bg-white focus:border-cyan-500 outline-none text-sm text-gray-700"
-                      value={formData.satuan}
-                      onChange={(e) =>
-                        setFormData({ ...formData, satuan: e.target.value })
+                    <ReferenceValueBuilder
+                      value={formData.nilai_rujukan}
+                      onChange={(val) =>
+                        setFormData({ ...formData, nilai_rujukan: val })
                       }
-                      placeholder="Cth: mg/dL, /uL"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
-                      <ClipboardList size={16} className="text-cyan-600" />{" "}
-                      Metode Uji
-                    </label>
-                    <input
-                      type="text"
-                      className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 hover:bg-white focus:border-cyan-500 outline-none text-sm text-gray-700"
-                      value={formData.metode}
-                      onChange={(e) =>
-                        setFormData({ ...formData, metode: e.target.value })
-                      }
-                      placeholder="Cth: Hexokinase, Strip Test"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-3">
-                  <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
-                    <Activity size={16} className="text-cyan-600" /> Pengaturan
-                    Nilai Rujukan / Normal
-                  </label>
-                  <ReferenceValueBuilder
-                    value={formData.nilai_rujukan}
-                    onChange={(val) =>
-                      setFormData({ ...formData, nilai_rujukan: val })
-                    }
-                  />
                 </div>
 
-                <div className="space-y-2 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-              <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
-                <FileText size={16} className="text-cyan-600" /> Deskripsi Teks
-                Rujukan (Untuk Cetak PDF)
-              </label>
-              <input
-                type="text"
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 hover:bg-white focus:border-cyan-500 outline-none text-sm text-gray-700"
-                value={formData.deskripsi_rujukan}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    deskripsi_rujukan: e.target.value,
-                  })
-                }
-                placeholder="Cth: < 200 mg/dL atau 6.5 - 8.5"
-              />
-              <p className="text-[11px] text-gray-400">
-                Teks ini akan langsung dicetak pada kolom Nilai Rujukan di LHU
-                pasien.
-              </p>
-            </div>
+                <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-2">
+                  <label className="text-sm font-bold text-gray-700 flex items-center gap-2">
+                    <FileText size={16} className="text-[#07b8a3]" /> Deskripsi
+                    Teks Rujukan
+                  </label>
+                  <Input
+                    type="text"
+                    className="h-11 rounded-xl bg-gray-50 hover:bg-white focus-visible:ring-[#07b8a3]"
+                    value={formData.deskripsi_rujukan}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        deskripsi_rujukan: e.target.value,
+                      })
+                    }
+                    placeholder="Cth: < 200 mg/dL atau 6.5 - 8.5"
+                  />
+                  <p className="text-[11px] text-gray-400 mt-1">
+                    Teks ini akan langsung dicetak pada kolom Nilai Rujukan di
+                    LHU pasien (Untuk Cetak PDF).
+                  </p>
+                </div>
               </div>
             ) : (
               <div className="space-y-4 animate-fade-in bg-white p-6 rounded-2xl border border-purple-200 shadow-sm relative overflow-hidden">
@@ -274,16 +320,16 @@ export default function PemeriksaanModal({
                     </label>
                     <p className="text-xs text-gray-500 font-medium">
                       Atur satuan, nilai rujukan, dan deskripsi untuk
-                      masing-masing parameter uji.
+                      masing-masing parameter.
                     </p>
                   </div>
-                  <button
+                  <Button
                     type="button"
                     onClick={addParameter}
-                    className="text-sm flex items-center justify-center gap-2 bg-purple-600 text-white px-4 py-2.5 rounded-xl hover:bg-purple-700 font-bold transition-all shadow-md shadow-purple-200 w-full sm:w-auto"
+                    className="w-full sm:w-auto bg-purple-600 hover:bg-purple-700 text-white h-10 px-4 rounded-xl font-bold shadow-md shadow-purple-200"
                   >
-                    <Plus size={16} /> Tambah Parameter
-                  </button>
+                    <Plus size={16} className="mr-2" /> Tambah Parameter
+                  </Button>
                 </div>
 
                 {parameters.length === 0 ? (
@@ -305,10 +351,10 @@ export default function PemeriksaanModal({
                             <span className="bg-purple-100 text-purple-800 font-black text-xs px-2 py-1 rounded border border-purple-200">
                               {index + 1}
                             </span>
-                            <input
+                            <Input
                               type="text"
                               placeholder="Nama Parameter (Wajib diisi)"
-                              className="w-full text-base border-b border-gray-200 focus:border-purple-500 outline-none font-bold text-gray-800 bg-transparent pb-1"
+                              className="w-full text-base border-0 border-b border-gray-200 rounded-none focus-visible:ring-0 focus-visible:border-purple-500 px-0 font-bold text-gray-800 bg-transparent"
                               value={param.parameter_name}
                               onChange={(e) =>
                                 updateParameter(
@@ -320,14 +366,16 @@ export default function PemeriksaanModal({
                               required
                             />
                           </div>
-                          <button
+                          <Button
                             type="button"
+                            variant="ghost"
+                            size="icon"
                             onClick={() => removeParameter(index)}
-                            className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                            className="text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg shrink-0"
                             title="Hapus"
                           >
                             <Trash2 size={18} />
-                          </button>
+                          </Button>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
@@ -335,10 +383,10 @@ export default function PemeriksaanModal({
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
                               <Scale size={14} />
                             </span>
-                            <input
+                            <Input
                               type="text"
                               placeholder="Satuan (Opsional)"
-                              className="w-full pl-9 pr-3 py-2.5 text-sm bg-gray-50 rounded-lg border border-gray-200 focus:bg-white focus:border-purple-400 outline-none"
+                              className="pl-9 h-11 bg-gray-50 focus-visible:ring-purple-400"
                               value={param.satuan}
                               onChange={(e) =>
                                 updateParameter(index, "satuan", e.target.value)
@@ -349,10 +397,10 @@ export default function PemeriksaanModal({
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
                               <ClipboardList size={14} />
                             </span>
-                            <input
+                            <Input
                               type="text"
                               placeholder="Metode (Opsional)"
-                              className="w-full pl-9 pr-3 py-2.5 text-sm bg-gray-50 rounded-lg border border-gray-200 focus:bg-white focus:border-purple-400 outline-none"
+                              className="pl-9 h-11 bg-gray-50 focus-visible:ring-purple-400"
                               value={param.metode}
                               onChange={(e) =>
                                 updateParameter(index, "metode", e.target.value)
@@ -375,14 +423,14 @@ export default function PemeriksaanModal({
                         </div>
 
                         <div className="mt-4 pt-4 border-t border-gray-100">
-                          <label className="text-xs font-bold text-gray-700 mb-1.5 block flex items-center gap-1.5">
+                          <label className="text-xs font-bold text-gray-700 mb-2 block flex items-center gap-1.5">
                             <FileText size={14} className="text-purple-500" />{" "}
-                            Deskripsi Rujukan (Untuk Cetak PDF)
+                            Deskripsi Rujukan (Cetak PDF)
                           </label>
-                          <input
+                          <Input
                             type="text"
                             placeholder="Cth: < 200 mg/dL atau Negatif"
-                            className="w-full px-3 py-2 text-sm bg-gray-50 rounded-lg border border-gray-200 focus:bg-white focus:border-purple-400 outline-none font-medium text-gray-700"
+                            className="h-10 bg-gray-50 focus-visible:ring-purple-400 font-medium"
                             value={param.deskripsi_rujukan || ""}
                             onChange={(e) =>
                               updateParameter(
@@ -402,29 +450,35 @@ export default function PemeriksaanModal({
           </form>
         </div>
 
-        <div className="p-6 border-t border-gray-100 flex flex-col-reverse sm:flex-row justify-end items-center gap-3 bg-gray-50 rounded-b-3xl">
-          <button
+        {/* FOOTER */}
+        <DialogFooter className="p-6 border-t border-gray-100 bg-white sm:justify-end gap-3 rounded-b-3xl">
+          <Button
             type="button"
+            variant="outline"
             onClick={onClose}
-            className="w-full sm:w-auto px-6 py-3 rounded-xl border border-gray-300 text-gray-600 font-bold hover:bg-gray-100 transition-all"
+            className="w-full sm:w-auto px-6 h-12 rounded-xl text-gray-600 font-bold hover:bg-gray-100"
           >
             Batal
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             form="masterForm"
             disabled={submitLoading}
-            className={`w-full sm:w-auto px-8 py-3 rounded-xl text-white font-extrabold shadow-lg transition-all flex items-center justify-center gap-2 hover:-translate-y-0.5 disabled:opacity-70 ${formData.tipe === "paket" ? "bg-purple-600 hover:bg-purple-700 shadow-purple-600/30" : "bg-cyan-600 hover:bg-cyan-700 shadow-cyan-600/30"}`}
+            className={`w-full sm:w-auto px-8 h-12 rounded-xl text-white font-extrabold shadow-lg transition-transform hover:-translate-y-0.5 ${
+              formData.tipe === "paket"
+                ? "bg-purple-600 hover:bg-purple-700 shadow-purple-600/30"
+                : "bg-[#07b8a3] hover:bg-[#058172] shadow-cyan-600/30"
+            }`}
           >
             {submitLoading ? (
-              <Loader2 className="animate-spin" size={18} />
+              <Loader2 className="animate-spin mr-2" size={18} />
             ) : (
-              <Save size={18} />
-            )}{" "}
+              <Save size={18} className="mr-2" />
+            )}
             Simpan Data
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

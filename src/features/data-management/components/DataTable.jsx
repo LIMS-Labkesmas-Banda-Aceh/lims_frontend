@@ -9,26 +9,62 @@ import {
   Trash2,
   Pencil,
   CheckCircle2,
-  ListFilter,
   ChevronLeft,
   ChevronRight,
   ArrowRight,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
+// Komponen Shadcn UI
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
 const StatusBadge = ({ status }) => {
-  const styles = {
-    selesai: "bg-green-100 text-green-700 border-green-200",
-    selesai_uji: "bg-blue-100 text-blue-700 border-blue-200",
-    proses_lab: "bg-yellow-50 text-yellow-700 border-yellow-200",
+  const getBadgeVariant = (s) => {
+    switch (s) {
+      case "selesai":
+        return "default"; // Akan menggunakan warna primary/hijau di Shadcn
+      case "selesai_uji":
+        return "secondary";
+      case "proses_lab":
+        return "outline";
+      default:
+        return "secondary";
+    }
   };
-  const style = styles[status] || "bg-gray-100 text-gray-600 border-gray-200";
+
+  // Custom class untuk warna spesifik jika tidak tercover varian bawaan Shadcn
+  const customStyle =
+    status === "selesai"
+      ? "bg-[#07b8a3] hover:bg-[#058172] text-white border-transparent"
+      : status === "selesai_uji"
+        ? "bg-blue-100 text-blue-700 hover:bg-blue-200 border-transparent"
+        : status === "proses_lab"
+          ? "bg-yellow-100 text-yellow-700 hover:bg-yellow-200 border-transparent"
+          : "";
+
   return (
-    <span
-      className={`px-2.5 py-1 rounded-full text-[10px] uppercase font-bold tracking-wide border ${style}`}
+    <Badge
+      variant={getBadgeVariant(status)}
+      className={`px-2.5 py-0.5 text-[10px] uppercase font-bold tracking-wide ${customStyle}`}
     >
       {status.replace("_", " ")}
-    </span>
+    </Badge>
   );
 };
 
@@ -55,41 +91,41 @@ export default function DataTable({
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden print:hidden">
       <div className="overflow-x-auto min-h-[300px]">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-gray-50/50 border-b border-gray-200">
-            <tr>
-              <th className="px-6 py-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+        <Table>
+          <TableHeader className="bg-gray-50/50">
+            <TableRow>
+              <TableHead className="px-6 py-4 text-[11px] font-bold text-gray-500 uppercase tracking-wider h-auto">
                 Informasi Pasien
-              </th>
-              <th className="px-6 py-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+              </TableHead>
+              <TableHead className="px-6 py-4 text-[11px] font-bold text-gray-500 uppercase tracking-wider h-auto">
                 Detail Laporan
-              </th>
-              <th className="px-6 py-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+              </TableHead>
+              <TableHead className="px-6 py-4 text-[11px] font-bold text-gray-500 uppercase tracking-wider h-auto">
                 Status
-              </th>
-              <th className="px-6 py-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-center">
+              </TableHead>
+              <TableHead className="px-6 py-4 text-[11px] font-bold text-gray-500 uppercase tracking-wider h-auto text-center">
                 Tindakan
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {loading ? (
-              <tr>
-                <td colSpan="4" className="py-20">
+              <TableRow>
+                <TableCell colSpan={4} className="py-20 h-32">
                   <div className="flex flex-col items-center justify-center gap-3">
-                    <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                    <div className="w-8 h-8 border-4 border-[#07b8a3] border-t-transparent rounded-full animate-spin"></div>
                     <p className="text-gray-400 text-sm font-medium">
                       Memuat data laporan...
                     </p>
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : paginatedData.length === 0 ? (
-              <tr>
-                <td colSpan="4" className="py-24">
+              <TableRow>
+                <TableCell colSpan={4} className="py-24 h-48">
                   <div className="flex flex-col items-center justify-center text-center">
                     <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-4">
-                      <CheckCircle2 size={40} className="text-gray-200" />
+                      <CheckCircle2 size={40} className="text-gray-300" />
                     </div>
                     <h3 className="text-gray-800 font-bold">
                       Data tidak ditemukan
@@ -100,17 +136,17 @@ export default function DataTable({
                         : "Belum ada laporan data yang tersedia."}
                     </p>
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : (
               paginatedData.map((item) => (
-                <tr
+                <TableRow
                   key={item.id}
-                  className="hover:bg-blue-50/30 transition-colors group"
+                  className="hover:bg-[#07b8a3]/5 transition-colors group"
                 >
-                  <td className="px-6 py-4">
+                  <TableCell className="px-6 py-4">
                     <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center text-gray-500 border border-gray-200 group-hover:border-blue-200 transition-all shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center text-gray-500 border border-gray-200 group-hover:border-[#07b8a3]/30 transition-all shrink-0">
                         <User size={18} />
                       </div>
                       <div>
@@ -124,11 +160,11 @@ export default function DataTable({
                         </div>
                       </div>
                     </div>
-                  </td>
-                  <td className="px-6 py-4">
+                  </TableCell>
+                  <TableCell className="px-6 py-4">
                     <div className="flex flex-col gap-1">
                       <div className="flex items-center gap-1.5 text-gray-700 text-xs font-semibold">
-                        <Microscope size={14} className="text-blue-500" /> ID
+                        <Microscope size={14} className="text-[#07b8a3]" /> ID
                         Lab:{" "}
                         <span className="font-mono">
                           {item.no_sampel_lab || "-"}
@@ -143,149 +179,163 @@ export default function DataTable({
                         })}
                       </div>
                     </div>
-                  </td>
-                  <td className="px-6 py-4">
+                  </TableCell>
+                  <TableCell className="px-6 py-4">
                     <StatusBadge status={item.status} />
-                  </td>
-                  <td className="px-6 py-4 text-center">
+                  </TableCell>
+                  <TableCell className="px-6 py-4">
                     <div className="flex justify-center gap-2 items-center">
                       {item.status === "selesai" ? (
                         <>
-                          <button
+                          <Button
+                            size="sm"
                             onClick={() => handlePrintLHU(item.id)}
-                            className="bg-purple-600 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold hover:bg-purple-700 flex items-center gap-1.5 shadow-md shadow-purple-100 transition-all"
+                            className="bg-purple-600 hover:bg-purple-700 text-white h-7 px-3 text-xs shadow-md"
                           >
-                            <Printer size={14} /> Cetak
-                          </button>
+                            <Printer size={14} className="mr-1.5" /> Cetak
+                          </Button>
                           {item.link_hasil &&
                           item.link_hasil.includes("custom_lhu_") ? (
-                            <div className="flex items-center gap-1 bg-emerald-50 border border-emerald-200 p-0.5 rounded-lg ml-1">
+                            <div className="flex items-center gap-1 bg-emerald-50/80 border border-emerald-200 p-1 rounded-lg ml-1">
                               <a
                                 href={getSafeLhuUrl(item.link_hasil)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="p-1.5 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded-md transition-all"
+                                className="p-1 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded transition-colors"
                               >
                                 <DownloadCloud size={14} />
                               </a>
-                              <div className="w-px h-4 bg-emerald-200"></div>
+                              <div className="w-px h-3 bg-emerald-200"></div>
                               <button
                                 onClick={() => {
                                   setSelectedUploadData(item);
                                   setUploadModalOpen(true);
                                 }}
-                                className="p-1.5 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md transition-all"
+                                className="p-1 text-blue-600 hover:bg-blue-600 hover:text-white rounded transition-colors"
                               >
                                 <UploadCloud size={14} />
                               </button>
-                              <div className="w-px h-4 bg-emerald-200"></div>
+                              <div className="w-px h-3 bg-emerald-200"></div>
                               <button
                                 onClick={() => handleDeleteCustomLHU(item.id)}
-                                className="p-1.5 text-red-600 hover:bg-red-600 hover:text-white rounded-md transition-all"
+                                className="p-1 text-red-600 hover:bg-red-600 hover:text-white rounded transition-colors"
                               >
                                 <Trash2 size={14} />
                               </button>
                             </div>
                           ) : (
-                            <button
+                            <Button
+                              size="sm"
                               onClick={() => {
                                 setSelectedUploadData(item);
                                 setUploadModalOpen(true);
                               }}
-                              className="bg-cyan-600 text-white px-2.5 py-1.5 ml-1 rounded-lg text-xs font-bold hover:bg-cyan-700 flex items-center gap-1.5 shadow-md shadow-cyan-100 transition-all"
+                              className="bg-cyan-600 hover:bg-cyan-700 text-white h-7 px-3 text-xs ml-1 shadow-md"
                             >
-                              <UploadCloud size={14} /> Upload
-                            </button>
+                              <UploadCloud size={14} className="mr-1.5" />{" "}
+                              Upload
+                            </Button>
                           )}
                         </>
                       ) : (
-                        <span className="text-gray-400 italic text-[10px] bg-gray-50 px-2 py-1.5 rounded-lg border border-gray-100">
+                        <Badge
+                          variant="outline"
+                          className="text-gray-400 italic font-normal text-[10px] bg-gray-50 border-gray-200"
+                        >
                           {item.status === "selesai_uji"
                             ? "Menunggu Validasi"
                             : "Belum Selesai"}
-                        </span>
+                        </Badge>
                       )}
 
                       {(user?.role === "manajemen" ||
                         user?.role === "admin") && (
                         <div className="flex gap-1 ml-2 pl-2 border-l border-gray-200">
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="icon"
                             onClick={() =>
                               navigate(`/registrations/edit/${item.id}`, {
                                 state: { restrictItems: true },
                               })
                             }
-                            className="p-1.5 rounded-lg bg-gray-100 text-gray-600 hover:bg-blue-100 hover:text-blue-600 transition-colors"
+                            className="h-7 w-7 text-gray-500 hover:bg-blue-100 hover:text-blue-600 rounded-lg"
                           >
                             <Pencil size={14} />
-                          </button>
-                          <button
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
                             onClick={() => handleDelete(item.id)}
-                            className="p-1.5 rounded-lg bg-gray-100 text-gray-600 hover:bg-red-100 hover:text-red-600 transition-colors"
+                            className="h-7 w-7 text-gray-500 hover:bg-red-100 hover:text-red-600 rounded-lg"
                           >
                             <Trash2 size={14} />
-                          </button>
+                          </Button>
                         </div>
                       )}
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
+      {/* Pagination Footer */}
       {!loading && processedDataLength > 0 && (
-        <div className="bg-gray-50/50 px-6 py-4 border-t border-gray-100 flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-bold text-gray-500">
+        <div className="bg-gray-50/80 px-6 py-4 border-t border-gray-100 flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-bold text-gray-500">
           <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-start">
             <span className="whitespace-nowrap">
               Total: {processedDataLength} Data
             </span>
             <div className="flex items-center gap-2 pl-4 border-l border-gray-200">
               <span className="text-gray-400 hidden sm:inline">Tampilkan:</span>
-              <div className="relative">
-                <select
-                  value={itemsPerPage}
-                  onChange={(e) => setItemsPerPage(Number(e.target.value))}
-                  className="bg-white border border-gray-200 text-gray-700 py-1 pl-2 pr-6 rounded-lg appearance-none cursor-pointer focus:ring-2 focus:ring-blue-500 outline-none"
-                >
-                  <option value={10}>10</option>
-                  <option value={25}>25</option>
-                  <option value={50}>50</option>
-                  <option value={100}>100</option>
-                </select>
-                <ListFilter
-                  size={12}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                />
-              </div>
+              <Select
+                value={itemsPerPage.toString()}
+                onValueChange={(val) => setItemsPerPage(Number(val))}
+              >
+                <SelectTrigger className="h-7 text-xs font-bold border-gray-200 focus:ring-[#07b8a3] w-[70px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="10">10</SelectItem>
+                  <SelectItem value="25">25</SelectItem>
+                  <SelectItem value="50">50</SelectItem>
+                  <SelectItem value="100">100</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button
+            <Button
+              variant="outline"
+              size="icon"
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="h-7 w-7 border-gray-200 text-gray-500"
             >
               <ChevronLeft size={14} />
-            </button>
-            <span className="px-2">
+            </Button>
+            <span className="px-2 font-medium">
               Halaman {currentPage} dari {totalPages}
             </span>
-            <button
+            <Button
+              variant="outline"
+              size="icon"
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="h-7 w-7 border-gray-200 text-gray-500"
             >
               <ChevronRight size={14} />
-            </button>
+            </Button>
           </div>
         </div>
       )}
 
+      {/* Bottom Info Bar */}
       {!loading && (
-        <div className="bg-gray-50 px-6 py-2 border-t border-gray-200 text-[10px] text-gray-400 font-bold flex justify-end items-center gap-1 print:hidden">
+        <div className="bg-gray-100/50 px-6 py-2 border-t border-gray-200 text-[10px] text-gray-400 font-bold flex justify-end items-center gap-1 print:hidden">
           Sistem LIMS <ArrowRight size={10} /> Manajemen Data
         </div>
       )}

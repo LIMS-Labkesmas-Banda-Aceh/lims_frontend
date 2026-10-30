@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { getLoginLogs, getAccLogs } from "../api/logsApi";
 import LoginLogTable from "../components/LoginLogTable";
 import AccLogTable from "../components/AccLogTable";
@@ -21,7 +21,7 @@ export default function LogsPage() {
   const [accLogs, setAccLogs] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  const fetchLogs = async () => {
+  const fetchLogs = useCallback(async () => {
     setLoading(true);
     try {
       if (activeTab === "login") {
@@ -36,11 +36,11 @@ export default function LogsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeTab]);
 
   useEffect(() => {
     fetchLogs();
-  }, [activeTab]);
+  }, [fetchLogs]);
 
   return (
     <div className="p-6 space-y-6">
@@ -49,7 +49,7 @@ export default function LogsPage() {
         <div>
           <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
             <History className="w-6 h-6 text-cyan-600" />
-            Audit Trail & Activity Logs
+            Activity Logs
           </h1>
           <p className="text-sm text-gray-500">
             Pemantauan jejak aktivitas user dan status validasi di LIMS

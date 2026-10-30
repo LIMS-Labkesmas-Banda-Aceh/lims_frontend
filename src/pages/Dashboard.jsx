@@ -23,7 +23,7 @@ import Sidebar from "../components/Sidebar";
 import RegistrationForm from "../features/registration/components/RegistrationsForm";
 import RegistrationList from "../features/registration/components/RegistrationList";
 import RegistrationDetail from "../features/registration/components/RegistrationDetail";
-import UserManagement from "./UserManagement";
+import UserManagementPage from "../features/users/pages/UserManagementPage";
 import MasterPemeriksaan from "../features/master-pemeriksaan/pages/MasterPemeriksaanPage";
 
 // --- IMPORT FEATURE-BASED DARI RUANG LAB ---
@@ -355,7 +355,7 @@ export default function Dashboard() {
                 <DataManagement onRefreshStats={fetchMainData} />
               )}
               {view === "master" && <MasterPemeriksaan />}
-              {view === "users" && <UserManagement />}
+              {view === "users" && <UserManagementPage />}
               {view === "settings" && <SystemSettings />}
 
               {/* --- FITUR AUDIT LOGS & AKTIVITAS --- */}

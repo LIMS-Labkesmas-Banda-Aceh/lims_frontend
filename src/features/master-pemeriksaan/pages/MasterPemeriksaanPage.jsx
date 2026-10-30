@@ -1,5 +1,3 @@
-// komponen halaman utama
-
 import React, { useState, useEffect, useMemo } from "react";
 import api from "../../../api/axios.js";
 import { toast } from "react-toastify";
@@ -10,20 +8,29 @@ import {
   Trash2,
   Database,
   Loader2,
-  Scale,
   Filter,
-  ChevronLeft,
-  ChevronRight,
   ArrowUpDown,
   FileText,
   Package,
-  AlertCircle,
   Settings,
 } from "lucide-react";
 
 import { expandConfig } from "../utils/referenceConfig.js";
 import InstalasiModal from "../components/InstalasiModal";
 import PemeriksaanModal from "../components/PemeriksaanModal";
+
+// Komponen Shadcn UI
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 export default function MasterPemeriksaan() {
   const [data, setData] = useState([]);
@@ -149,7 +156,6 @@ export default function MasterPemeriksaan() {
     return filtered;
   }, [data, selectedInstalasiFilter, searchTerm, sortConfig]);
 
-  const totalPages = Math.ceil(processedData.length / itemsPerPage);
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = processedData.slice(indexOfFirstItem, indexOfLastItem);
@@ -172,13 +178,16 @@ export default function MasterPemeriksaan() {
         metode: "",
       },
     ]);
+
   const updateParameter = (index, field, value) => {
     const newParams = [...parameters];
     newParams[index][field] = value;
     setParameters(newParams);
   };
+
   const removeParameter = (index) =>
     setParameters(parameters.filter((_, i) => i !== index));
+
   const handleSort = (key) =>
     setSortConfig({
       key,
@@ -337,10 +346,13 @@ export default function MasterPemeriksaan() {
           </span>
         );
       return (
-        <span className="text-[13px] text-gray-700 bg-gray-50 px-2 py-1 rounded border border-gray-100 font-mono">
+        <Badge
+          variant="outline"
+          className="text-[12px] text-gray-700 bg-gray-50/50 border-gray-200 font-mono font-medium rounded"
+        >
           {config.kuantitatif.umum.min || "-"} -{" "}
           {config.kuantitatif.umum.max || "-"}
-        </span>
+        </Badge>
       );
     } catch {
       return (
@@ -351,17 +363,19 @@ export default function MasterPemeriksaan() {
 
   return (
     <div className="space-y-6 animate-fade-in pb-10">
+      {/* HEADER PAGE */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-            <Database className="text-cyan-600" /> Master Data Laboratorium
+            <Database className="text-[#07b8a3]" /> Master Data Laboratorium
           </h2>
           <p className="text-gray-500 text-sm mt-1">
             Kelola data jenis pemeriksaan dan instalasi/departemen laboratorium.
           </p>
         </div>
         <div className="flex items-center gap-3 w-full md:w-auto">
-          <button
+          <Button
+            variant="outline"
             onClick={() => {
               setInstalasiForm({
                 id: null,
@@ -372,19 +386,20 @@ export default function MasterPemeriksaan() {
               setIsEditingInstalasi(false);
               setShowInstalasiModal(true);
             }}
-            className="flex-1 md:flex-none bg-white text-gray-700 border border-gray-300 px-5 py-2.5 rounded-xl font-semibold hover:bg-gray-50 flex items-center justify-center gap-2 shadow-sm"
+            className="flex-1 md:flex-none border-gray-300 text-gray-700 font-semibold h-11 px-5 shadow-sm"
           >
-            <Settings size={18} /> Kelola Instalasi
-          </button>
-          <button
+            <Settings size={18} className="mr-2" /> Kelola Instalasi
+          </Button>
+          <Button
             onClick={handleAddNew}
-            className="flex-1 md:flex-none bg-cyan-600 text-white px-5 py-2.5 rounded-xl font-semibold shadow-lg shadow-cyan-200 hover:bg-cyan-700 flex items-center justify-center gap-2"
+            className="flex-1 md:flex-none bg-[#07b8a3] hover:bg-[#058172] text-white font-semibold h-11 px-5 shadow-md transition-colors"
           >
-            <Plus size={18} /> Tambah Pemeriksaan
-          </button>
+            <Plus size={18} className="mr-2" /> Tambah Pemeriksaan
+          </Button>
         </div>
       </div>
 
+      {/* FILTER AND SEARCH BAR */}
       <div className="bg-white p-1 rounded-2xl shadow-sm border border-gray-100">
         <div className="p-4 pb-0">
           <div className="relative mb-4">
@@ -392,10 +407,10 @@ export default function MasterPemeriksaan() {
               size={18}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
             />
-            <input
+            <Input
               type="text"
               placeholder="Cari nama pemeriksaan, kategori, instalasi, atau metode..."
-              className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500 text-sm"
+              className="pl-10 h-12 bg-gray-50 focus-visible:ring-[#07b8a3] rounded-xl text-sm"
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);
@@ -406,141 +421,204 @@ export default function MasterPemeriksaan() {
         </div>
         <div className="flex items-center gap-2 overflow-x-auto px-4 pb-4 custom-scrollbar">
           <Filter size={16} className="text-gray-400 shrink-0 mr-2" />
-          <button
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => {
               setSelectedInstalasiFilter("");
               setCurrentPage(1);
             }}
-            className={`whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium border ${selectedInstalasiFilter === "" ? "bg-cyan-50 border-cyan-200 text-cyan-700" : "bg-white border-gray-200 text-gray-600"}`}
+            className={`whitespace-nowrap h-9 rounded-lg font-medium border ${
+              selectedInstalasiFilter === ""
+                ? "bg-[#07b8a3]/10 border-[#07b8a3]/30 text-[#07b8a3] hover:bg-[#07b8a3]/20"
+                : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
+            }`}
           >
             SEMUA
-          </button>
+          </Button>
           {activeInstalasiFilters.map((inst) => (
-            <button
+            <Button
               key={inst.id}
+              variant="outline"
+              size="sm"
               onClick={() => {
                 setSelectedInstalasiFilter(inst.id);
                 setCurrentPage(1);
               }}
-              className={`whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium border flex items-center gap-2 ${selectedInstalasiFilter === inst.id ? "bg-cyan-50 border-cyan-200 text-cyan-700" : "bg-white border-gray-200 text-gray-600"}`}
+              className={`whitespace-nowrap h-9 rounded-lg font-medium border flex items-center gap-2 ${
+                selectedInstalasiFilter === inst.id
+                  ? "bg-[#07b8a3]/10 border-[#07b8a3]/30 text-[#07b8a3] hover:bg-[#07b8a3]/20"
+                  : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
+              }`}
             >
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-200 text-cyan-800">
+              <span
+                className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                  selectedInstalasiFilter === inst.id
+                    ? "bg-[#07b8a3] text-white"
+                    : "bg-gray-100 text-gray-500"
+                }`}
+              >
                 {inst.kode_sampel}
               </span>
               {inst.nama_instalasi.toUpperCase()}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
 
+      {/* DATA TABLE - Diperbarui agar lebih responsif untuk scroll */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50/80 text-gray-600 font-semibold border-b border-gray-200">
-              <tr>
-                <th
-                  className="px-4 py-4 cursor-pointer hover:bg-gray-100"
+        {/* Tambahan custom-scrollbar dan padding bawah agar scrollbar mudah diraih */}
+        <div className="overflow-x-auto custom-scrollbar pb-2">
+          {/* min-w-[1100px] memaksa tabel melebarkan kolom agar tidak berdesakan di layar kecil */}
+          <Table className="min-w-[1100px] w-full">
+            <TableHeader className="bg-gray-50/80">
+              <TableRow>
+                <TableHead
+                  className="px-4 py-4 cursor-pointer hover:bg-gray-100 text-gray-600 font-semibold h-auto whitespace-nowrap w-[200px]"
                   onClick={() => handleSort("nama_pemeriksaan")}
                 >
                   <div className="flex items-center gap-2">
-                    Nama Pemeriksaan <ArrowUpDown size={14} />
+                    Nama Pemeriksaan{" "}
+                    <ArrowUpDown size={14} className="text-gray-400" />
                   </div>
-                </th>
-                <th className="px-4 py-4">Tipe</th>
-                <th className="px-4 py-4">Instalasi</th>
-                <th className="px-4 py-4">Kategori</th>
-                <th className="px-4 py-4">Satuan</th>
-                <th className="px-4 py-4">Nilai Rujukan / Deskripsi</th>
-                <th className="px-4 py-4">Metode</th>
-                <th className="px-4 py-4">Harga</th>
-                <th className="px-4 py-4 text-center">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
+                </TableHead>
+                <TableHead className="px-4 py-4 text-gray-600 font-semibold h-auto whitespace-nowrap">
+                  Tipe
+                </TableHead>
+                <TableHead className="px-4 py-4 text-gray-600 font-semibold h-auto whitespace-nowrap">
+                  Instalasi
+                </TableHead>
+                <TableHead className="px-4 py-4 text-gray-600 font-semibold h-auto whitespace-nowrap">
+                  Kategori
+                </TableHead>
+                <TableHead className="px-4 py-4 text-gray-600 font-semibold h-auto whitespace-nowrap">
+                  Satuan
+                </TableHead>
+                <TableHead className="px-4 py-4 text-gray-600 font-semibold h-auto min-w-[180px]">
+                  Nilai Rujukan / Deskripsi
+                </TableHead>
+                <TableHead className="px-4 py-4 text-gray-600 font-semibold h-auto whitespace-nowrap">
+                  Metode
+                </TableHead>
+                <TableHead className="px-4 py-4 text-gray-600 font-semibold h-auto text-right whitespace-nowrap">
+                  Harga
+                </TableHead>
+                <TableHead className="px-4 py-4 text-gray-600 font-semibold h-auto text-center sticky right-0 bg-gray-50/80 z-10 w-[100px] shadow-[-4px_0_10px_-4px_rgba(0,0,0,0.05)]">
+                  Aksi
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {loading ? (
-                <tr>
-                  <td colSpan="9" className="text-center py-12 text-gray-400">
-                    <Loader2 className="animate-spin mb-2 mx-auto" /> Memuat
-                    data...
-                  </td>
-                </tr>
+                <TableRow>
+                  <TableCell
+                    colSpan={9}
+                    className="text-center py-16 text-gray-400 h-32"
+                  >
+                    <Loader2
+                      className="animate-spin mb-3 mx-auto text-[#07b8a3]"
+                      size={24}
+                    />
+                    <span className="font-medium">Memuat data...</span>
+                  </TableCell>
+                </TableRow>
               ) : currentItems.length === 0 ? (
-                <tr>
-                  <td colSpan="9" className="text-center py-12 text-gray-400">
+                <TableRow>
+                  <TableCell
+                    colSpan={9}
+                    className="text-center py-16 text-gray-400 font-medium h-32"
+                  >
                     Tidak ada data ditemukan.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 currentItems.map((item) => (
-                  <tr
+                  <TableRow
                     key={item.id}
-                    className="hover:bg-cyan-50/30 transition-colors"
+                    className="hover:bg-[#07b8a3]/5 transition-colors"
                   >
-                    <td className="px-4 py-3 align-top font-bold text-gray-800">
+                    <TableCell className="px-4 py-3 align-top font-bold text-gray-800">
                       {item.nama_pemeriksaan}
-                    </td>
-                    <td className="px-4 py-3 align-top">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 align-top">
                       {item.tipe === "paket" ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-purple-50 text-purple-700 border border-purple-200">
+                        <Badge
+                          variant="outline"
+                          className="bg-purple-50 text-purple-700 border-purple-200 gap-1 rounded-md px-2 py-0.5 font-medium whitespace-nowrap"
+                        >
                           <Package size={12} /> Paket
-                        </span>
+                        </Badge>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                        <Badge
+                          variant="outline"
+                          className="bg-blue-50 text-blue-700 border-blue-200 gap-1 rounded-md px-2 py-0.5 font-medium whitespace-nowrap"
+                        >
                           <FileText size={12} /> Tunggal
-                        </span>
+                        </Badge>
                       )}
-                    </td>
-                    <td className="px-4 py-3 align-top">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 align-top">
                       {item.nama_instalasi ? (
-                        <span className="px-2 py-1 rounded text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <Badge
+                          variant="outline"
+                          className="bg-emerald-50 text-emerald-700 border-emerald-200 rounded font-medium whitespace-nowrap"
+                        >
                           {item.kode_sampel}
-                        </span>
+                        </Badge>
                       ) : (
                         "-"
                       )}
-                    </td>
-                    <td className="px-4 py-3 align-top">
-                      <span className="px-2 py-1 rounded text-[11px] font-medium bg-gray-100 text-gray-600">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 align-top">
+                      <Badge
+                        variant="secondary"
+                        className="bg-gray-100 text-gray-600 rounded text-[11px] font-medium hover:bg-gray-200 whitespace-nowrap"
+                      >
                         {item.kategori}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 align-top">
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="px-4 py-3 align-top text-gray-600">
                       {item.tipe === "paket"
                         ? `${item.total_parameters || 0} param`
                         : item.satuan || "-"}
-                    </td>
-                    <td className="px-4 py-3 align-top">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 align-top">
                       {renderNilaiRujukan(item)}
-                    </td>
-                    <td className="px-4 py-3 align-top">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 align-top text-gray-600">
                       {item.metode || "-"}
-                    </td>
-                    <td className="px-4 py-3 align-top font-mono font-medium text-cyan-700">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 align-top font-mono font-bold text-[#058172] text-right whitespace-nowrap">
                       {formatRupiahDisplay(item.harga)}
-                    </td>
-                    <td className="px-4 py-3 align-top text-center">
-                      <div className="flex justify-center gap-2">
-                        <button
+                    </TableCell>
+                    <TableCell className="px-4 py-3 align-top sticky right-0 bg-white group-hover:bg-[#f2fcfa] transition-colors shadow-[-4px_0_10px_-4px_rgba(0,0,0,0.05)]">
+                      <div className="flex justify-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           onClick={() => handleEdit(item)}
-                          className="p-1.5 text-yellow-600 hover:bg-yellow-50 rounded-lg"
+                          className="h-8 w-8 text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50 rounded-lg"
                         >
                           <Edit2 size={16} />
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           onClick={() =>
                             handleDelete(item.id, item.nama_pemeriksaan)
                           }
-                          className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"
+                          className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg"
                         >
                           <Trash2 size={16} />
-                        </button>
+                        </Button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 

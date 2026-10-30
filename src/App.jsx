@@ -3,10 +3,12 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
+import { Toaster } from "@/components/ui/toast";
+
 import LandingPage from "./features/landing/pages/LandingPage";
 import DataManagement from "./features/data-management/pages/DataManagement";
 import MasterPemeriksaan from "./features/master-pemeriksaan/pages/MasterPemeriksaanPage";
-import PublicTrackingPage from "./features/tracking/pages/PublicTrackingPage";
+import PublicTrackingPage from "./pages/PublicTracking";
 
 import Login from "./features/auth/pages/login";
 import Dashboard from "./pages/Dashboard";
@@ -15,7 +17,7 @@ import Dashboard from "./pages/Dashboard";
 import RegistrationPage from "./features/registration/pages/RegistrationMainPage";
 import RegistrationEdit from "./features/registration/components/RegistrationEdit";
 
-// 1. TAMBAHKAN IMPORT LOGS PAGE DI SINI
+// Import Logs Page
 import LogsPage from "./features/auditlogs/pages/LogsPage";
 
 const ProtectedRoute = ({ children, allowedRoles = [] }) => {
@@ -110,7 +112,7 @@ function App() {
             }
           />
 
-          {/* 2. TAMBAHKAN ROUTE LOGS DI SINI (KHUSUS ADMIN) */}
+          {/* Route Logs */}
           <Route
             path="/logs"
             element={
@@ -124,7 +126,11 @@ function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
 
+        {/* Notifikasi dari React-Toastify (Untuk komponen lama) */}
         <ToastContainer position="top-right" autoClose={3000} />
+
+        {/* 2. TAMBAHKAN KOMPONEN TOASTER SHADCN DI SINI (Untuk komponen baru) */}
+        <Toaster />
       </AuthProvider>
     </BrowserRouter>
   );

@@ -1,5 +1,3 @@
-// src/context/AuthContext.jsx
-
 import {
   createContext,
   useState,

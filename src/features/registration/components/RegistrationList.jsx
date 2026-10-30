@@ -430,7 +430,8 @@ export default function RegistrationList({
                       <td className="px-6 py-4 text-center">
                         <div className="flex justify-center items-center gap-1">
                           {/* === [TAMBAHAN]: TOMBOL KIRIM KE LAB KHUSUS RUJUKAN TERDAFTAR === */}
-                          {item.asal_sampel === "Rujukan" &&
+                          {!isDashboard &&
+                            item.asal_sampel === "Rujukan" &&
                             item.status === "terdaftar" && (
                               <button
                                 onClick={() =>
@@ -452,23 +453,28 @@ export default function RegistrationList({
                             <Eye size={18} />
                           </button>
 
-                          {/* TOMBOL EDIT */}
-                          <button
-                            onClick={() => handleEdit(item.id)}
-                            className="p-2 text-amber-500 hover:bg-amber-50 rounded-xl transition-colors"
-                            title="Edit Registrasi"
-                          >
-                            <Edit size={18} />
-                          </button>
+                          {/* TOMBOL EDIT & HAPUS */}
+                          {!isDashboard && (
+                            <>
+                              <button
+                                onClick={() => handleEdit(item.id)}
+                                className="p-2 text-amber-500 hover:bg-amber-50 rounded-xl transition-colors"
+                                title="Edit Registrasi"
+                              >
+                                <Edit size={18} />
+                              </button>
 
-                          {/* TOMBOL HAPUS */}
-                          <button
-                            onClick={() => handleDelete(item.id, item.no_reg)}
-                            className="p-2 text-red-500 hover:bg-red-50 rounded-xl transition-colors"
-                            title="Hapus Registrasi"
-                          >
-                            <Trash2 size={18} />
-                          </button>
+                              <button
+                                onClick={() =>
+                                  handleDelete(item.id, item.no_reg)
+                                }
+                                className="p-2 text-red-500 hover:bg-red-50 rounded-xl transition-colors"
+                                title="Hapus Registrasi"
+                              >
+                                <Trash2 size={18} />
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
