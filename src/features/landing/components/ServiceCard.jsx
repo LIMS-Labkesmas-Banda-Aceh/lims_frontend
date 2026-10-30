@@ -13,7 +13,7 @@ export const ServiceCard = ({ icon: Icon, title, desc, delay }) => (
     <Card
       className="
         group
-        h-[320px]
+        h-80
         border
         border-slate-100
         bg-white

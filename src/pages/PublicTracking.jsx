@@ -89,7 +89,7 @@ const TrackingSteps = ({ activeIndex, asalSampel }) => {
               className="relative pb-10 md:pb-12 last:pb-0 flex items-start gap-6 md:gap-8"
             >
               {!isLast && (
-                <div className="absolute top-10 md:top-12 left-[1.15rem] md:left-6 w-[2px] h-[calc(100%-1rem)] bg-slate-100 -translate-x-1/2">
+                <div className="absolute top-10 md:top-12 left-[1.15rem] md:left-6 w-0.5 h-[calc(100%-1rem)] bg-slate-100 -translate-x-1/2">
                   <motion.div
                     initial={{ height: 0 }}
                     animate={{ height: isCompleted ? "100%" : "0%" }}
@@ -355,7 +355,7 @@ export default function PublicTracking() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full h-12 md:h-14 bg-[#07b8a3] hover:bg-[#058172] text-white rounded-2xl font-bold text-base md:text-lg shadow-lg shadow-[#07b8a3]/20 transition-all flex items-center justify-center gap-2"
+                className="w-full h-12 md:h-14 bg-[#07b8a3] hover:bg-hover text-white rounded-2xl font-bold text-base md:text-lg shadow-lg shadow-[#07b8a3]/20 transition-all flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <Loader2 className="animate-spin" size={22} />
@@ -446,7 +446,7 @@ export default function PublicTracking() {
                         <Button
                           onClick={handleDownloadLHU}
                           disabled={isDownloading}
-                          className="w-full h-12 md:h-14 bg-[#07b8a3] hover:bg-[#058172] text-white rounded-2xl font-bold text-sm md:text-base shadow-lg shadow-[#07b8a3]/20 transition-all hover:-translate-y-1"
+                          className="w-full h-12 md:h-14 bg-[#07b8a3] hover:bg-hover text-white rounded-2xl font-bold text-sm md:text-base shadow-lg shadow-[#07b8a3]/20 transition-all hover:-translate-y-1"
                         >
                           {isDownloading ? (
                             <>
@@ -499,7 +499,7 @@ export default function PublicTracking() {
       {result && result.status === "selesai" && (
         <div
           id="print-section"
-          className="hidden print:block absolute top-0 left-0 w-full min-h-screen bg-white z-[9999]"
+          className="hidden print:block absolute top-0 left-0 w-full min-h-screen bg-white z-9999"
         >
           <LHUPrintTemplate data={result} />
         </div>

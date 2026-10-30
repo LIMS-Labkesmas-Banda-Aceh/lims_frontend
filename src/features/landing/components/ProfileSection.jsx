@@ -48,8 +48,6 @@ export const ProfileSection = () => (
             yang berkualitas dan sesuai standar mutu.
           </p>
         </div>
-
-        {/* Highlights / Features - Responsif dari 1 kolom di HP jadi 3 kolom */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 md:mt-10">
           <Feature icon={ShieldCheck} text="Terakreditasi" />
           <Feature icon={Microscope} text="Laboratorium Modern" />
@@ -58,7 +56,7 @@ export const ProfileSection = () => (
 
         <Button
           asChild
-          className="mt-10 h-14 px-8 bg-[#07b8a3] hover:bg-[#058172] text-white font-bold shadow-lg shadow-[#07b8a3]/20 transition-all hover:-translate-y-1"
+          className="mt-10 h-14 px-8 bg-[#07b8a3] hover:bg-hover text-white font-bold shadow-lg shadow-[#07b8a3]/20 transition-all hover:-translate-y-1"
         >
           <a
             href="https://www.labkesmas-aceh.go.id/"

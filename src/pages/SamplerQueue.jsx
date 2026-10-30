@@ -59,7 +59,7 @@ export default function SamplerQueue({ onRefreshStats }) {
         const relevantData = regRes.data.data.filter(
           (item) =>
             ["terdaftar", "proses_sampling"].includes(item.status) &&
-            item.asal_sampel === "Mandiri", // <-- UX FIX: HANYA TAMPILKAN PASIEN MANDIRI
+            item.asal_sampel === "Mandiri",
         );
         setDataList(relevantData);
       }

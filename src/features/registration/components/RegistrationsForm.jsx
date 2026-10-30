@@ -630,7 +630,6 @@ export default function RegistrationForm({ onSuccess }) {
 
   return (
     <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 animate-fade-in">
-      {/* HEADER YANG SUDAH DIUPDATE - Asal Sampel & Status dipindah ke sini */}
       <div className="flex flex-col md:flex-row md:items-start justify-between mb-8 border-b border-gray-100 pb-4 gap-4">
         <div>
           <h2 className="text-xl font-bold text-gray-800">

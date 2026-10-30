@@ -13,6 +13,8 @@ import {
   ChevronRight,
   Send,
   Filter,
+  CalendarDays,
+  MapPin,
 } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext";
 import api from "../../../api/axios.js";
@@ -64,6 +66,17 @@ export default function RegistrationList({
       currency: "IDR",
       minimumFractionDigits: 0,
     }).format(num || 0);
+  };
+
+  // --- FORMAT TANGGAL ---
+  const formatDateList = (dateString) => {
+    if (!dateString) return "-";
+    const date = new Date(dateString);
+    return date.toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
   };
 
   const handleDelete = async (id, noReg) => {
@@ -204,6 +217,29 @@ export default function RegistrationList({
 
   const totalPages = Math.ceil(processedData.length / rowsLimit) || 1;
 
+  // --- KOMPONEN BADGE STATUS PEMBAYARAN ---
+  const PaymentBadge = ({ statusPembayaran, noInvoice }) => {
+    if (statusPembayaran === "gratis") {
+      return (
+        <span className="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded text-[9px] font-bold border border-emerald-200">
+          GRATIS
+        </span>
+      );
+    }
+    if (!noInvoice) {
+      return (
+        <span className="bg-rose-100 text-rose-700 px-2 py-0.5 rounded text-[9px] font-bold border border-rose-200 animate-pulse">
+          BELUM BAYAR
+        </span>
+      );
+    }
+    return (
+      <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded text-[9px] font-bold border border-blue-200">
+        SUDAH BAYAR
+      </span>
+    );
+  };
+
   const StatusBadge = ({ status }) => {
     const styles = {
       selesai: "bg-green-100 text-green-700 border-green-200",
@@ -336,7 +372,7 @@ export default function RegistrationList({
                   Info Pasien
                 </th>
                 <th className="px-6 py-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-                  No. Reg / Sampel
+                  No. Reg & Info
                 </th>
                 <th className="px-6 py-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
                   Pemeriksaan
@@ -369,6 +405,8 @@ export default function RegistrationList({
                     item.jenis_pemeriksaan || item.pengujian || "-";
                   const noSampelDisplay =
                     item.no_sampel_lab || item.nomor_sampel || "-";
+                  const asalSampel = item.asal_sampel || "-";
+                  const tglDaftar = item.tgl_daftar || item.created_at;
 
                   return (
                     <tr
@@ -401,11 +439,28 @@ export default function RegistrationList({
                           <span className="font-mono text-xs font-bold text-gray-700 bg-gray-100 px-2 py-0.5 rounded border border-gray-200">
                             {item.no_reg}
                           </span>
-                          <div className="text-[10px] text-gray-400 font-medium">
-                            No Sampel:{" "}
-                            <span className="text-gray-600 font-semibold">
+                          <div className="text-[10px] text-gray-500 font-medium">
+                            Sampel:{" "}
+                            <span className="text-gray-700 font-semibold">
                               {noSampelDisplay}
                             </span>
+                          </div>
+                          {/* === TAMBAHAN: INFO TANGGAL & KATEGORI === */}
+                          <div className="flex flex-col gap-0.5 mt-0.5">
+                            <div className="flex items-center gap-1 text-[10px] text-gray-500">
+                              <CalendarDays
+                                size={10}
+                                className="text-gray-400"
+                              />
+                              {formatDateList(tglDaftar)}
+                            </div>
+                            <div className="flex items-center gap-1 text-[10px] text-gray-500">
+                              <MapPin size={10} className="text-gray-400" />
+                              Asal:{" "}
+                              <span className="font-semibold text-gray-600">
+                                {asalSampel}
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -417,9 +472,15 @@ export default function RegistrationList({
                         >
                           {pemeriksaanDisplay}
                         </div>
-                        <div className="flex items-center gap-1 text-cyan-700 font-bold text-[11px] mt-1">
-                          <Wallet size={10} />
-                          {formatRupiah(item.total_biaya)}
+                        <div className="flex items-center gap-2 mt-1">
+                          <div className="flex items-center gap-1 text-cyan-700 font-bold text-[11px]">
+                            <Wallet size={10} />
+                            {formatRupiah(item.total_biaya)}
+                          </div>
+                          <PaymentBadge
+                            statusPembayaran={item.status_pembayaran}
+                            noInvoice={item.no_invoice}
+                          />
                         </div>
                       </td>
 
@@ -429,7 +490,6 @@ export default function RegistrationList({
 
                       <td className="px-6 py-4 text-center">
                         <div className="flex justify-center items-center gap-1">
-                          {/* === [TAMBAHAN]: TOMBOL KIRIM KE LAB KHUSUS RUJUKAN TERDAFTAR === */}
                           {!isDashboard &&
                             item.asal_sampel === "Rujukan" &&
                             item.status === "terdaftar" && (
@@ -444,7 +504,6 @@ export default function RegistrationList({
                               </button>
                             )}
 
-                          {/* TOMBOL LIHAT DETAIL */}
                           <button
                             onClick={() => onViewDetail(item)}
                             className="p-2 text-blue-600 hover:bg-blue-50 rounded-xl transition-colors"
@@ -453,7 +512,6 @@ export default function RegistrationList({
                             <Eye size={18} />
                           </button>
 
-                          {/* TOMBOL EDIT & HAPUS */}
                           {!isDashboard && (
                             <>
                               <button

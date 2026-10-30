@@ -322,7 +322,7 @@ export default function Dashboard() {
                     {(user.role === "admin" || user.role === "input") && (
                       <button
                         onClick={() => setView("create-klinis")}
-                        className="bg-cyan-600 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2"
+                        className="bg-[#07b8a3] text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2"
                       >
                         <PlusCircle size={18} /> Tambah Baru
                       </button>

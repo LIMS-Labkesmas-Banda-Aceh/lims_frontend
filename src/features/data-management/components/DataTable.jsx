@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   User,
   Microscope,
@@ -12,10 +12,14 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowRight,
+  Send,
+  Loader2,
+  CheckCheck, 
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import api from "@/api/axios";
+import { toast } from "sonner";
 
-// Komponen Shadcn UI
 import {
   Table,
   TableBody,
@@ -38,7 +42,7 @@ const StatusBadge = ({ status }) => {
   const getBadgeVariant = (s) => {
     switch (s) {
       case "selesai":
-        return "default"; // Akan menggunakan warna primary/hijau di Shadcn
+        return "default";
       case "selesai_uji":
         return "secondary";
       case "proses_lab":
@@ -48,7 +52,6 @@ const StatusBadge = ({ status }) => {
     }
   };
 
-  // Custom class untuk warna spesifik jika tidak tercover varian bawaan Shadcn
   const customStyle =
     status === "selesai"
       ? "bg-[#07b8a3] hover:bg-[#058172] text-white border-transparent"
@@ -85,8 +88,36 @@ export default function DataTable({
   currentPage,
   setCurrentPage,
   totalPages,
+  onRefreshData,
 }) {
   const navigate = useNavigate();
+  const [sendingWaId, setSendingWaId] = useState(null);
+
+  const handleSendWA = async (id, namaPasien, isCustom) => {
+    const fileTypeInfo = isCustom ? "Custom Upload LHU" : "LHU Standar";
+    if (!window.confirm(`Kirim PDF ${fileTypeInfo} ke WhatsApp ${namaPasien}?`))
+      return;
+
+    try {
+      setSendingWaId(id);
+      const res = await api.post(`/registrations/${id}/send-wa`);
+      if (res.data.success) {
+        toast.success(
+          res.data.message || "File LHU berhasil terkirim ke WhatsApp!",
+        );
+        if (onRefreshData) onRefreshData();
+      } else {
+        toast.error(res.data.message || "Gagal mengirim WhatsApp");
+      }
+    } catch (error) {
+      console.error("Gagal kirim WA:", error);
+      toast.error(
+        error.response?.data?.message || "Terjadi kesalahan saat mengirim WA",
+      );
+    } finally {
+      setSendingWaId(null);
+    }
+  };
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden print:hidden">
@@ -139,144 +170,212 @@ export default function DataTable({
                 </TableCell>
               </TableRow>
             ) : (
-              paginatedData.map((item) => (
-                <TableRow
-                  key={item.id}
-                  className="hover:bg-[#07b8a3]/5 transition-colors group"
-                >
-                  <TableCell className="px-6 py-4">
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center text-gray-500 border border-gray-200 group-hover:border-[#07b8a3]/30 transition-all shrink-0">
-                        <User size={18} />
-                      </div>
-                      <div>
-                        <div className="font-bold text-gray-900 leading-tight">
-                          {item.nama_pasien}
+              paginatedData.map((item) => {
+                const isCustomUpload =
+                  item.link_hasil && item.link_hasil.includes("custom_lhu_");
+                const waCount = item.wa_sent_count || 0;
+
+                return (
+                  <TableRow
+                    key={item.id}
+                    className="hover:bg-[#07b8a3]/5 transition-colors group"
+                  >
+                    {/* INFO PASIEN */}
+                    <TableCell className="px-6 py-4">
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center text-gray-500 border border-gray-200 group-hover:border-[#07b8a3]/30 transition-all shrink-0">
+                          <User size={18} />
                         </div>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="font-mono text-[10px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded font-bold border border-gray-200">
-                            {item.no_reg}
+                        <div>
+                          <div className="font-bold text-gray-900 leading-tight">
+                            {item.nama_pasien}
+                          </div>
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="font-mono text-[10px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded font-bold border border-gray-200">
+                              {item.no_reg}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </TableCell>
+
+                    {/* DETAIL LAPORAN + BADGE STATUS PENGIRIMAN WA */}
+                    <TableCell className="px-6 py-4">
+                      <div className="flex flex-col gap-1.5">
+                        <div className="flex items-center gap-1.5 text-gray-700 text-xs font-semibold">
+                          <Microscope size={14} className="text-[#07b8a3]" /> ID
+                          Lab:{" "}
+                          <span className="font-mono">
+                            {item.no_sampel_lab || "-"}
                           </span>
                         </div>
+                        <div className="flex items-center gap-1.5 text-gray-400 text-[11px]">
+                          <Calendar size={12} />{" "}
+                          {new Date(item.created_at).toLocaleDateString(
+                            "id-ID",
+                            {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            },
+                          )}
+                        </div>
+
+                        {/* count pengiriman LHU */}
+                        <div className="mt-0.5">
+                          {waCount > 0 ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100/80 text-emerald-700 border border-emerald-200">
+                              <CheckCheck
+                                size={12}
+                                className="text-emerald-600"
+                              />
+                              Terkirim ({waCount}x)
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-400 border border-gray-200">
+                              Belum dikirim
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-6 py-4">
-                    <div className="flex flex-col gap-1">
-                      <div className="flex items-center gap-1.5 text-gray-700 text-xs font-semibold">
-                        <Microscope size={14} className="text-[#07b8a3]" /> ID
-                        Lab:{" "}
-                        <span className="font-mono">
-                          {item.no_sampel_lab || "-"}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-gray-400 text-[11px]">
-                        <Calendar size={12} />{" "}
-                        {new Date(item.created_at).toLocaleDateString("id-ID", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-6 py-4">
-                    <StatusBadge status={item.status} />
-                  </TableCell>
-                  <TableCell className="px-6 py-4">
-                    <div className="flex justify-center gap-2 items-center">
-                      {item.status === "selesai" ? (
-                        <>
-                          <Button
-                            size="sm"
-                            onClick={() => handlePrintLHU(item.id)}
-                            className="bg-purple-600 hover:bg-purple-700 text-white h-7 px-3 text-xs shadow-md"
-                          >
-                            <Printer size={14} className="mr-1.5" /> Cetak
-                          </Button>
-                          {item.link_hasil &&
-                          item.link_hasil.includes("custom_lhu_") ? (
-                            <div className="flex items-center gap-1 bg-emerald-50/80 border border-emerald-200 p-1 rounded-lg ml-1">
-                              <a
-                                href={getSafeLhuUrl(item.link_hasil)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="p-1 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded transition-colors"
+                    </TableCell>
+
+                    {/* status */}
+                    <TableCell className="px-6 py-4">
+                      <StatusBadge status={item.status} />
+                    </TableCell>
+
+                    {/* tindakan */}
+                    <TableCell className="px-6 py-4">
+                      <div className="flex justify-center gap-2 items-center">
+                        {item.status === "selesai" ? (
+                          <>
+                            {(user?.role === "manajemen" ||
+                              user?.role === "admin") && (
+                              <Button
+                                size="sm"
+                                disabled={sendingWaId === item.id}
+                                onClick={() =>
+                                  handleSendWA(
+                                    item.id,
+                                    item.nama_pasien,
+                                    isCustomUpload,
+                                  )
+                                }
+                                className="bg-emerald-600 hover:bg-emerald-700 text-white h-7 px-2.5 text-xs shadow-md"
+                                title={
+                                  isCustomUpload
+                                    ? "Kirim LHU Custom Upload ke WA Pasien"
+                                    : "Kirim LHU Standar ke WA Pasien"
+                                }
                               >
-                                <DownloadCloud size={14} />
-                              </a>
-                              <div className="w-px h-3 bg-emerald-200"></div>
-                              <button
+                                {sendingWaId === item.id ? (
+                                  <Loader2
+                                    size={14}
+                                    className="animate-spin mr-1"
+                                  />
+                                ) : (
+                                  <Send size={13} className="mr-1" />
+                                )}
+                                Kirim LHU
+                              </Button>
+                            )}
+                            {/* Tombol Cetak LHU */}
+                            <Button
+                              size="sm"
+                              onClick={() => handlePrintLHU(item.id)}
+                              className="bg-purple-600 hover:bg-purple-700 text-white h-7 px-3 text-xs shadow-md"
+                            >
+                              <Printer size={14} className="mr-1.5" /> Cetak
+                            </Button>
+
+                            {/* Upload / Delete Custom LHU */}
+                            {isCustomUpload ? (
+                              <div className="flex items-center gap-1 bg-emerald-50/80 border border-emerald-200 p-1 rounded-lg ml-1">
+                                <a
+                                  href={getSafeLhuUrl(item.link_hasil)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="p-1 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded transition-colors"
+                                  title="Download Custom LHU"
+                                >
+                                  <DownloadCloud size={14} />
+                                </a>
+                                <div className="w-px h-3 bg-emerald-200"></div>
+                                <button
+                                  onClick={() => {
+                                    setSelectedUploadData(item);
+                                    setUploadModalOpen(true);
+                                  }}
+                                  className="p-1 text-blue-600 hover:bg-blue-600 hover:text-white rounded transition-colors"
+                                  title="Ganti Upload Custom LHU"
+                                >
+                                  <UploadCloud size={14} />
+                                </button>
+                                <div className="w-px h-3 bg-emerald-200"></div>
+                                <button
+                                  onClick={() => handleDeleteCustomLHU(item.id)}
+                                  className="p-1 text-red-600 hover:bg-red-600 hover:text-white rounded transition-colors"
+                                  title="Hapus Custom LHU"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
+                            ) : (
+                              <Button
+                                size="sm"
                                 onClick={() => {
                                   setSelectedUploadData(item);
                                   setUploadModalOpen(true);
                                 }}
-                                className="p-1 text-blue-600 hover:bg-blue-600 hover:text-white rounded transition-colors"
+                                className="bg-cyan-600 hover:bg-cyan-700 text-white h-7 px-3 text-xs ml-1 shadow-md"
                               >
-                                <UploadCloud size={14} />
-                              </button>
-                              <div className="w-px h-3 bg-emerald-200"></div>
-                              <button
-                                onClick={() => handleDeleteCustomLHU(item.id)}
-                                className="p-1 text-red-600 hover:bg-red-600 hover:text-white rounded transition-colors"
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </div>
-                          ) : (
-                            <Button
-                              size="sm"
-                              onClick={() => {
-                                setSelectedUploadData(item);
-                                setUploadModalOpen(true);
-                              }}
-                              className="bg-cyan-600 hover:bg-cyan-700 text-white h-7 px-3 text-xs ml-1 shadow-md"
-                            >
-                              <UploadCloud size={14} className="mr-1.5" />{" "}
-                              Upload
-                            </Button>
-                          )}
-                        </>
-                      ) : (
-                        <Badge
-                          variant="outline"
-                          className="text-gray-400 italic font-normal text-[10px] bg-gray-50 border-gray-200"
-                        >
-                          {item.status === "selesai_uji"
-                            ? "Menunggu Validasi"
-                            : "Belum Selesai"}
-                        </Badge>
-                      )}
+                                <UploadCloud size={14} className="mr-1.5" />{" "}
+                                Upload
+                              </Button>
+                            )}
+                          </>
+                        ) : (
+                          <Badge
+                            variant="outline"
+                            className="text-gray-400 italic font-normal text-[10px] bg-gray-50 border-gray-200"
+                          >
+                            {item.status === "selesai_uji"
+                              ? "Menunggu Validasi"
+                              : "Belum Selesai"}
+                          </Badge>
+                        )}
 
-                      {(user?.role === "manajemen" ||
-                        user?.role === "admin") && (
-                        <div className="flex gap-1 ml-2 pl-2 border-l border-gray-200">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() =>
-                              navigate(`/registrations/edit/${item.id}`, {
-                                state: { restrictItems: true },
-                              })
-                            }
-                            className="h-7 w-7 text-gray-500 hover:bg-blue-100 hover:text-blue-600 rounded-lg"
-                          >
-                            <Pencil size={14} />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleDelete(item.id)}
-                            className="h-7 w-7 text-gray-500 hover:bg-red-100 hover:text-red-600 rounded-lg"
-                          >
-                            <Trash2 size={14} />
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
+                        {(user?.role === "manajemen" ||
+                          user?.role === "admin") && (
+                          <div className="flex gap-1 ml-2 pl-2 border-l border-gray-200">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() =>
+                                navigate(`/registrations/edit/${item.id}`, {
+                                  state: { restrictItems: true },
+                                })
+                              }
+                              className="h-7 w-7 text-gray-500 hover:bg-blue-100 hover:text-blue-600 rounded-lg"
+                            >
+                              <Pencil size={14} />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleDelete(item.id)}
+                              className="h-7 w-7 text-gray-500 hover:bg-red-100 hover:text-red-600 rounded-lg"
+                            >
+                              <Trash2 size={14} />
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
             )}
           </TableBody>
         </Table>

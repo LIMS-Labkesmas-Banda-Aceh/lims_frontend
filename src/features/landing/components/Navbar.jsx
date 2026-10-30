@@ -45,7 +45,7 @@ export const Navbar = () => {
           {/* Navigasi Tambahan ke Halaman Tracking */}
           <Link
             to="/cek-status"
-            className="text-sm font-bold text-[#07b8a3] hover:text-[#058172] flex items-center gap-1.5 transition-colors duration-300"
+            className="text-sm font-bold text-[#07b8a3] hover:text-hover flex items-center gap-1.5 transition-colors duration-300"
           >
             <Search size={16} strokeWidth={2.5} />
             Cek Status
@@ -55,7 +55,7 @@ export const Navbar = () => {
         {/* Desktop Login Button */}
         <div className="hidden md:flex items-center gap-4">
           <Link to="/login">
-            <Button className="px-5 py-5 bg-[#07b8a3] hover:bg-[#058172] text-white shadow-lg shadow-[#07b8a3]/20 font-semibold transition-all">
+            <Button className="px-5 py-5 bg-[#07b8a3] hover:bg-hover text-white shadow-lg shadow-[#07b8a3]/20 font-semibold transition-all">
               <LogIn size={18} className="mr-2" />
               Masuk Sistem
             </Button>
@@ -116,7 +116,7 @@ export const Navbar = () => {
               </Link>
 
               <Link to="/login" onClick={closeMenu} className="mt-4 mb-2">
-                <Button className="w-full h-12 bg-[#07b8a3] hover:bg-[#058172] text-white font-bold rounded-xl shadow-lg shadow-[#07b8a3]/20">
+                <Button className="w-full h-12 bg-[#07b8a3] hover:bg-hover text-white font-bold rounded-xl shadow-lg shadow-[#07b8a3]/20">
                   <LogIn size={20} className="mr-2" />
                   Masuk Sistem
                 </Button>

@@ -83,8 +83,8 @@ export default function RegistrationDetail({ data, onBack }) {
           setInvoiceBaseSeq(nextSeq);
           setInvoiceNo(`${nextSeq}/690798/PNBP/${year}`);
         } else {
-          setInvoiceBaseSeq("1"); //
-          setInvoiceNo(`1/690798/PNBP/${year}`); //
+          setInvoiceBaseSeq("1");
+          setInvoiceNo(`1/690798/PNBP/${year}`);
         }
       } else {
         setInvoiceBaseSeq("1");
@@ -102,7 +102,7 @@ export default function RegistrationDetail({ data, onBack }) {
       toast.success("Nomor Invoice sukses diperbarui");
       setIsEditingNo(false);
       setIsInvoiceSaved(true);
-      data.no_invoice = invoiceNo; // Sinkronisasi state lokal
+      data.no_invoice = invoiceNo;
     } catch (error) {
       console.error("Gagal memperbarui nomor:", error);
       toast.error("Gagal menyimpan nomor");
@@ -251,7 +251,7 @@ export default function RegistrationDetail({ data, onBack }) {
           ) : null}
 
           <div
-            className={`${isGratis ? "bg-green-500" : "bg-cyan-500"} text-white print:bg-gray-100 print:text-black px-2 py-3 flex justify-between items-center`}
+            className={`${isGratis ? "bg-[#07b8a3]" : "bg-cyan-500"} text-white print:bg-gray-100 print:text-black px-2 py-3 flex justify-between items-center`}
           >
             <span className="font-bold text-xs uppercase tracking-wider">
               {isGratis
@@ -286,11 +286,19 @@ export default function RegistrationDetail({ data, onBack }) {
           <div className="flex flex-col md:flex-row gap-3 items-end md:items-center">
             {/* PANEL KONFIGURASI INVOICE */}
             <div
-              className={`flex flex-col bg-white border ${isInvoiceSaved ? "border-gray-200" : "border-red-300 shadow-red-100 bg-red-50/20"} rounded-xl shadow-sm relative transition-all ${isEditingNo ? "p-4 w-full md:w-[380px]" : "px-4 py-2"}`}
+              className={`flex flex-col bg-white border ${
+                isInvoiceSaved
+                  ? "border-gray-200"
+                  : "border-red-300 shadow-red-100 bg-red-50/20"
+              } rounded-xl shadow-sm relative transition-all ${
+                isEditingNo
+                  ? "p-4 w-full md:w-[380px]"
+                  : "px-4 h-[46px] justify-center min-w-[260px]"
+              }`}
             >
               {/* Badge Peringatan Jika Belum Disimpan */}
               {!isInvoiceSaved && !isEditingNo && (
-                <span className="absolute -top-2.5 -right-2 bg-red-500 text-white text-[9px] px-2 py-0.5 rounded-full font-bold shadow-sm flex items-center gap-1 animate-pulse">
+                <span className="absolute -top-2.5 -right-2 bg-red-500 text-white text-[9px] px-2 py-0.5 rounded-full font-bold shadow-sm flex items-center gap-1 animate-pulse z-10">
                   <AlertCircle size={10} /> WAJIB DISIMPAN
                 </span>
               )}
@@ -386,13 +394,15 @@ export default function RegistrationDetail({ data, onBack }) {
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between w-full">
                   <div className="flex items-center">
                     <span className="text-xs font-bold text-gray-400 mr-2 uppercase">
                       No Invoice:
                     </span>
                     <span
-                      className={`text-sm font-bold font-mono ${isInvoiceSaved ? "text-gray-800" : "text-red-600"}`}
+                      className={`text-sm font-bold font-mono ${
+                        isInvoiceSaved ? "text-gray-800" : "text-red-600"
+                      }`}
                     >
                       {invoiceNo || "-"}
                     </span>
@@ -459,7 +469,7 @@ export default function RegistrationDetail({ data, onBack }) {
 
         {/* --- MAIN CARD --- */}
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden print:shadow-none print:border-0 print:rounded-none">
-          <div className="bg-linear-to-r from-teal-500 to-cyan-600 p-8 text-white print:text-black print:bg-none print:p-0 print:border-b print:pb-4 print:mb-4">
+          <div className="bg-[#07b8a3] p-8 text-white print:text-black print:bg-none print:p-0 print:border-b print:pb-4 print:mb-4">
             <div className="flex justify-between items-start">
               <div>
                 <p className="text-white text-xs font-bold uppercase mb-1 print:text-gray-400">
@@ -504,19 +514,12 @@ export default function RegistrationDetail({ data, onBack }) {
                   </h3>
                 </div>
                 <div className="print:text-xs space-y-2">
-                  {/* TAMBAHAN RM DI ATAS NAMA PASIEN */}
-                  {/* <div className="grid grid-cols-3">
-                    <span className="text-gray-500">Dokter</span>
-                    <span className="col-span-2 font-bold">
-                      {data.dokter || "-"}
-                    </span>
-                  </div> */}
-                  {/* <div className="grid grid-cols-3">
+                  <div className="grid grid-cols-3">
                     <span className="text-gray-500">No. Rekam Medik</span>
-                    <span className="col-span-2 font-bold font-mono">
-                      {data.no_rekam_medik || "-"}
+                    <span className="col-span-2 font-bold">
+                      : {data.no_rekam_medik || "-"}
                     </span>
-                  </div> */}
+                  </div>
                   <div className="grid grid-cols-3">
                     <span className="text-gray-500">Nama</span>
                     <span className="col-span-2 font-bold">
@@ -589,23 +592,6 @@ export default function RegistrationDetail({ data, onBack }) {
                       {formatTime(data.waktu_daftar)} WIB
                     </span>
                   </div>
-                  {/* TAMBAHAN WAKTU SAMPLING DAN TERBIT */}
-                  {/* <div className="grid grid-cols-3">
-                    <span className="text-gray-500">Waktu Sampling</span>
-                    <span className="col-span-2">
-                      : {data.waktu_pengambilan
-                        ? formatTime(data.waktu_pengambilan) + " WIB"
-                        : "Menunggu sampling"}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-3">
-                    <span className="text-gray-500">Terbit Hasil</span>
-                    <span className="col-span-2 font-semibold text-emerald-600">
-                      {data.validated_at
-                        ? formatTime(data.validated_at) + " WIB"
-                        : "Belum terbit"}
-                    </span>
-                  </div> */}
 
                   <div className="grid grid-cols-3">
                     <span className="text-gray-500">Catatan</span>
