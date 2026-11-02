@@ -14,11 +14,13 @@ import {
   ArrowRight,
   Send,
   Loader2,
-  CheckCheck, 
+  CheckCheck,
+  XCircle,
+  AlertCircle,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import api from "@/api/axios";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/toast";
 
 import {
   Table,
@@ -101,19 +103,40 @@ export default function DataTable({
     try {
       setSendingWaId(id);
       const res = await api.post(`/registrations/${id}/send-wa`);
+
       if (res.data.success) {
-        toast.success(
-          res.data.message || "File LHU berhasil terkirim ke WhatsApp!",
-        );
+        // Toast Sukses
+        toast.add({
+          title: "Pengiriman WA Berhasil",
+          description:
+            res.data.message ||
+            "File LHU berhasil terkirim ke WhatsApp pasien.",
+        });
         if (onRefreshData) onRefreshData();
       } else {
-        toast.error(res.data.message || "Gagal mengirim WhatsApp");
+        // Toast Gagal dari Respon Server
+        toast.add({
+          title: "Gagal Mengirim WA",
+          description:
+            res.data.message ||
+            "Cek nomor WhatsApp pasien atau status server WAHA.",
+          variant: "destructive",
+        });
+        if (onRefreshData) onRefreshData();
       }
     } catch (error) {
       console.error("Gagal kirim WA:", error);
-      toast.error(
-        error.response?.data?.message || "Terjadi kesalahan saat mengirim WA",
-      );
+      const errorMsg =
+        error.response?.data?.message ||
+        "Terjadi kesalahan saat mengirim WA. Pastikan gateway aktif.";
+
+      // Toast Error Catch Exception
+      toast.add({
+        title: "Kesalahan Server",
+        description: errorMsg,
+        variant: "destructive",
+      });
+      if (onRefreshData) onRefreshData();
     } finally {
       setSendingWaId(null);
     }
@@ -174,6 +197,7 @@ export default function DataTable({
                 const isCustomUpload =
                   item.link_hasil && item.link_hasil.includes("custom_lhu_");
                 const waCount = item.wa_sent_count || 0;
+                const waStatus = item.wa_lhu_status || "pending";
 
                 return (
                   <TableRow
@@ -199,7 +223,7 @@ export default function DataTable({
                       </div>
                     </TableCell>
 
-                    {/* DETAIL LAPORAN + BADGE STATUS PENGIRIMAN WA */}
+                    {/* DETAIL LAPORAN + BADGE STATUS WA */}
                     <TableCell className="px-6 py-4">
                       <div className="flex flex-col gap-1.5">
                         <div className="flex items-center gap-1.5 text-gray-700 text-xs font-semibold">
@@ -221,31 +245,49 @@ export default function DataTable({
                           )}
                         </div>
 
-                        {/* count pengiriman LHU */}
+                        {/* BADGE STATUS PENGIRIMAN WA */}
                         <div className="mt-0.5">
-                          {waCount > 0 ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100/80 text-emerald-700 border border-emerald-200">
+                          {waStatus === "success" || waCount > 0 ? (
+                            <Badge
+                              variant="secondary"
+                              className="bg-emerald-100 text-emerald-700 border-emerald-200 text-[10px] font-bold gap-1 px-2 py-0.5"
+                            >
                               <CheckCheck
                                 size={12}
                                 className="text-emerald-600"
                               />
-                              Terkirim ({waCount}x)
-                            </span>
+                              Terkirim ({waCount > 0 ? `${waCount}x` : "1x"})
+                            </Badge>
+                          ) : waStatus === "failed" ? (
+                            <Badge
+                              variant="destructive"
+                              className="bg-red-100 text-red-700 border-red-200 text-[10px] font-bold gap-1 px-2 py-0.5"
+                            >
+                              <XCircle size={12} className="text-red-600" />
+                              Gagal dikirim
+                            </Badge>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-400 border border-gray-200">
+                            <Badge
+                              variant="outline"
+                              className="bg-gray-50 text-gray-500 border-gray-200 text-[10px] font-medium gap-1 px-2 py-0.5"
+                            >
+                              <AlertCircle
+                                size={12}
+                                className="text-gray-400"
+                              />
                               Belum dikirim
-                            </span>
+                            </Badge>
                           )}
                         </div>
                       </div>
                     </TableCell>
 
-                    {/* status */}
+                    {/* STATUS HASIL */}
                     <TableCell className="px-6 py-4">
                       <StatusBadge status={item.status} />
                     </TableCell>
 
-                    {/* tindakan */}
+                    {/* TINDAKAN */}
                     <TableCell className="px-6 py-4">
                       <div className="flex justify-center gap-2 items-center">
                         {item.status === "selesai" ? (
@@ -263,11 +305,6 @@ export default function DataTable({
                                   )
                                 }
                                 className="bg-emerald-600 hover:bg-emerald-700 text-white h-7 px-2.5 text-xs shadow-md"
-                                title={
-                                  isCustomUpload
-                                    ? "Kirim LHU Custom Upload ke WA Pasien"
-                                    : "Kirim LHU Standar ke WA Pasien"
-                                }
                               >
                                 {sendingWaId === item.id ? (
                                   <Loader2
@@ -280,7 +317,6 @@ export default function DataTable({
                                 Kirim LHU
                               </Button>
                             )}
-                            {/* Tombol Cetak LHU */}
                             <Button
                               size="sm"
                               onClick={() => handlePrintLHU(item.id)}
@@ -289,7 +325,6 @@ export default function DataTable({
                               <Printer size={14} className="mr-1.5" /> Cetak
                             </Button>
 
-                            {/* Upload / Delete Custom LHU */}
                             {isCustomUpload ? (
                               <div className="flex items-center gap-1 bg-emerald-50/80 border border-emerald-200 p-1 rounded-lg ml-1">
                                 <a
@@ -381,7 +416,7 @@ export default function DataTable({
         </Table>
       </div>
 
-      {/* Pagination Footer */}
+      {/* PAGINATION FOOTER */}
       {!loading && processedDataLength > 0 && (
         <div className="bg-gray-50/80 px-6 py-4 border-t border-gray-100 flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-bold text-gray-500">
           <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-start">
@@ -432,7 +467,7 @@ export default function DataTable({
         </div>
       )}
 
-      {/* Bottom Info Bar */}
+      {/* BOTTOM INFO BAR */}
       {!loading && (
         <div className="bg-gray-100/50 px-6 py-2 border-t border-gray-200 text-[10px] text-gray-400 font-bold flex justify-end items-center gap-1 print:hidden">
           Sistem LIMS <ArrowRight size={10} /> Manajemen Data

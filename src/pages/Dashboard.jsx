@@ -34,7 +34,6 @@ import ValidationQueue from "./ValidationQueue";
 import SamplerQueue from "./SamplerQueue";
 import FinanceDashboard from "./FinanceDashboard";
 import SystemSettings from "../components/SystemSettings";
-import KeslingForm from "../features/registration/components/KeslingForm";
 import LogsPage from "../features/auditlogs/pages/LogsPage";
 
 const StatCard = ({ title, value, icon: Icon, color, subtext }) => (
@@ -55,8 +54,14 @@ const DashboardOverview = ({
   stats,
   onChangeView,
   onRefresh,
-  userRole,
+  userRoles = [],
 }) => {
+  // Pengecekan Akumulatif: User dianggap Pure Lab HANYA jika TIDAK memegang role lain yang berhak melihat Data Pasien
+  const canViewPatientData = userRoles.some((r) =>
+    ["admin", "input", "kasir", "manajemen", "kepala_labkesmas"].includes(r),
+  );
+  const isPureLab = userRoles.includes("lab") && !canViewPatientData;
+
   return (
     <div className="space-y-8 animate-fade-in">
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -118,7 +123,7 @@ const DashboardOverview = ({
         />
       </div>
 
-      {userRole !== "lab" && (
+      {!isPureLab && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
           <div className="flex justify-between items-center mb-6">
             <h3 className="font-bold text-lg text-gray-800 flex items-center gap-2">
@@ -152,6 +157,14 @@ export default function Dashboard() {
   const [selectedRegistration, setSelectedRegistration] = useState(null);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  // Normalisasi role user menjadi Array (Multi-Role Support & Fallback ke Single Role)
+  const userRoles = user?.roles || (user?.role ? [user.role] : []);
+
+  // Helper untuk pengecekan role
+  const hasRole = (...rolesToMatch) => {
+    return userRoles.some((r) => rolesToMatch.includes(r));
+  };
 
   const fetchMainData = useCallback(async () => {
     try {
@@ -190,10 +203,15 @@ export default function Dashboard() {
 
   const handleChangeView = useCallback(
     async (newView, item = null) => {
-      if (
-        user?.role === "lab" &&
-        (newView === "list" || newView === "detail")
-      ) {
+      // Pembatasan tampilan list/detail HANYA jika user murni role 'lab' saja (tanpa role yang berhak lihat pasien)
+      const canViewPatientData = userRoles.some((r) =>
+        ["admin", "input", "kasir", "manajemen", "kepala_labkesmas"].includes(
+          r,
+        ),
+      );
+      const isPureLab = userRoles.includes("lab") && !canViewPatientData;
+
+      if (isPureLab && (newView === "list" || newView === "detail")) {
         return;
       }
 
@@ -218,8 +236,13 @@ export default function Dashboard() {
       setView(newView);
       setIsMobileOpen(false);
     },
-    [user?.role],
+    [userRoles],
   );
+
+  // Format label role untuk ditampilkan di header
+  const displayRolesHeader = userRoles.length
+    ? userRoles.join(", ").toUpperCase()
+    : "STAFF";
 
   return (
     <div className="min-h-screen bg-gray-50 flex font-sans">
@@ -258,7 +281,7 @@ export default function Dashboard() {
               {user?.fullname}
             </span>
             <span className="text-[10px] text-cyan-600 uppercase font-bold tracking-widest">
-              {user?.role}
+              {displayRolesHeader}
             </span>
           </div>
         </header>
@@ -276,7 +299,7 @@ export default function Dashboard() {
                   stats={stats}
                   onChangeView={handleChangeView}
                   onRefresh={fetchMainData}
-                  userRole={user?.role}
+                  userRoles={userRoles}
                 />
               )}
 
@@ -319,7 +342,7 @@ export default function Dashboard() {
                     <h2 className="text-2xl font-bold text-gray-800">
                       Data Pasien
                     </h2>
-                    {(user.role === "admin" || user.role === "input") && (
+                    {hasRole("admin", "input") && (
                       <button
                         onClick={() => setView("create-klinis")}
                         className="bg-[#07b8a3] text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2"

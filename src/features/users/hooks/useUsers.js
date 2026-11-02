@@ -42,14 +42,16 @@ export function useUsers() {
 
   const saveUser = async (formData, isEditing) => {
     try {
+      const rolesArray = formData.roles || (formData.role ? [formData.role] : ["input"]);
+      const hasLabRole = rolesArray.some((r) => ["lab", "verifikator"].includes(r));
+
       if (isEditing) {
         const payload = {
           username: formData.username,
           fullname: formData.fullname,
-          role: formData.role,
-          instalasi_id: ["lab", "verifikator"].includes(formData.role)
-            ? formData.instalasi_id
-            : null,
+          roles: rolesArray,
+          role: rolesArray[0], // Fallback kompatibilitas
+          instalasi_id: hasLabRole ? formData.instalasi_id : null,
         };
         if (formData.password) payload.password = formData.password;
 
@@ -60,10 +62,13 @@ export function useUsers() {
           toast.warn("Password wajib diisi untuk user baru");
           return false;
         }
-        const submitData = { ...formData };
-        if (!["lab", "verifikator"].includes(submitData.role)) {
-            submitData.instalasi_id = null;
-        }
+
+        const submitData = {
+          ...formData,
+          roles: rolesArray,
+          role: rolesArray[0],
+          instalasi_id: hasLabRole ? formData.instalasi_id : null,
+        };
 
         await userService.create(submitData);
         toast.success("User baru berhasil dibuat");

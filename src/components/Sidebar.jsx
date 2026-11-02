@@ -67,6 +67,19 @@ export default function Sidebar({
   const { user, logout } = useAuth();
   const [userInstalasiName, setUserInstalasiName] = useState("");
 
+  // Helper function: Memeriksa apakah user memiliki setidaknya satu dari role yang ditentukan (Multi-Role Aware)
+  const hasRole = (...rolesToMatch) => {
+    const userRoles = user?.roles || (user?.role ? [user.role] : []);
+    return userRoles.some((r) => rolesToMatch.includes(r));
+  };
+
+  // Format teks role untuk badge di footer
+  const displayRoles = user?.roles?.length
+    ? user.roles.join(", ").toUpperCase()
+    : user?.role
+      ? String(user.role).toUpperCase()
+      : "Staff";
+
   // State untuk Shadcn Collapsible Menu Registrasi
   const [isRegistrasiOpen, setIsRegistrasiOpen] = useState(false);
 
@@ -81,7 +94,7 @@ export default function Sidebar({
 
   React.useEffect(() => {
     const fetchMyInstalasi = async () => {
-      if (user?.instalasi_id && ["lab"].includes(user.role)) {
+      if (user?.instalasi_id && hasRole("lab")) {
         try {
           const res = await api.get("/master/instalasi");
           if (res.data.success) {
@@ -195,7 +208,7 @@ export default function Sidebar({
           </button>
 
           {/* --- SHADCN COLLAPSIBLE MENU REGISTRASI --- */}
-          {(user?.role === "input" || user?.role === "admin") && (
+          {hasRole("input", "admin") && (
             <Collapsible
               open={isRegistrasiOpen}
               onOpenChange={setIsRegistrasiOpen}
@@ -234,21 +247,6 @@ export default function Sidebar({
                   Patologi Klinik
                 </button>
 
-                {/* Kesehatan Lingkungan (Kesling)
-                <button
-                  onClick={() => {
-                    setView("create-kesling");
-                    setIsMobileOpen(false);
-                  }}
-                  className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
-                    currentView === "create-kesling"
-                      ? "text-cyan-700 bg-cyan-50"
-                      : "text-gray-500 hover:text-gray-800 hover:bg-gray-50"
-                  }`}
-                >
-                  Kesehatan Lingkungan
-                </button> */}
-
                 {/* Mikrobiologi */}
                 <SidebarDevButton label="Kesehatan Lingkungan" />
                 <SidebarDevButton label="Mikrobiologi" />
@@ -257,10 +255,7 @@ export default function Sidebar({
           )}
 
           {/* Data Pasien / List */}
-          {(user?.role === "input" ||
-            user?.role === "admin" ||
-            user?.role === "kepala_labkesmas" ||
-            user?.role === "kasir") && (
+          {hasRole("input", "admin", "kepala_labkesmas", "kasir") && (
             <button
               onClick={() => {
                 setView("list");
@@ -289,9 +284,7 @@ export default function Sidebar({
             </button>
           )}
 
-          {(user?.role === "sampler" ||
-            user?.role === "kepala_labkesmas" ||
-            user?.role === "admin") && (
+          {hasRole("sampler", "kepala_labkesmas", "admin") && (
             <button
               onClick={() => {
                 setView("sampler");
@@ -316,7 +309,7 @@ export default function Sidebar({
             </button>
           )}
 
-          {(user?.role === "lab" || user?.role === "admin") && (
+          {hasRole("lab", "admin") && (
             <button
               onClick={() => {
                 setView("lab-queue");
@@ -341,7 +334,7 @@ export default function Sidebar({
             </button>
           )}
 
-          {(user?.role === "validator" || user?.role === "admin") && (
+          {hasRole("validator", "admin") && (
             <button
               onClick={() => {
                 setView("validation");
@@ -366,7 +359,7 @@ export default function Sidebar({
             </button>
           )}
 
-          {(user?.role === "manajemen" || user?.role === "admin") && (
+          {hasRole("manajemen", "admin") && (
             <button
               onClick={() => {
                 setView("management");
@@ -391,9 +384,7 @@ export default function Sidebar({
             </button>
           )}
 
-          {(user?.role === "kasir" ||
-            user?.role === "kepala_labkesmas" ||
-            user?.role === "admin") && (
+          {hasRole("kasir", "kepala_labkesmas", "admin") && (
             <button
               onClick={() => {
                 setView("finance");
@@ -418,7 +409,7 @@ export default function Sidebar({
             </button>
           )}
 
-          {user?.role === "admin" && (
+          {hasRole("admin") && (
             <>
               <button
                 onClick={() => {
@@ -505,9 +496,9 @@ export default function Sidebar({
                 onClick={handleOpenProfile}
                 title="Update Profil"
                 className={`w-10 h-10 rounded-full shrink-0 flex items-center justify-center font-bold border-2 border-white shadow-sm cursor-pointer hover:ring-2 hover:ring-offset-2 hover:ring-cyan-500 transition-all ${
-                  user?.role === "admin"
-                    ? "bg-linear-to-br from-purple-100 to-purple-200 text-purple-700"
-                    : "bg-linear-to-br from-cyan-100 to-blue-200 text-cyan-700"
+                  hasRole("admin")
+                    ? "bg-gradient-to-br from-purple-100 to-purple-200 text-purple-700"
+                    : "bg-gradient-to-br from-cyan-100 to-blue-200 text-cyan-700"
                 }`}
               >
                 {user?.fullname?.charAt(0).toUpperCase() || "U"}
@@ -518,7 +509,7 @@ export default function Sidebar({
                   {user?.fullname}
                 </p>
                 <span className="text-[10px] font-medium text-gray-500 uppercase tracking-wide truncate">
-                  {user?.role || "Staff"}
+                  {displayRoles}
                 </span>
               </div>
             </div>

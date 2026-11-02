@@ -26,20 +26,24 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response) {
+      const requestUrl = error.config?.url || "";
+
       switch (error.response.status) {
         case 401:
-          // FIX: Jangan redirect ke /login jika error 401 berasal dari proses login itu sendiri!
-          if (!error.config.url.includes("/login")) {
-            localStorage.removeItem("token");
-            localStorage.removeItem("user");
+          // Jangan redirect jika 401 berasal dari endpoint login itu sendiri
+          if (!requestUrl.includes("/login")) {
+            localStorage.clear(); // Bersihkan seluruh cache auth (token, user, roles)
             globalThis.location.href = "/login";
           }
           break;
         case 403:
-          console.error("Access forbidden:", error.response.data);
+          console.error(
+            "Akses ditolak / Hak akses role tidak mencukupi:",
+            error.response.data,
+          );
           break;
         case 404:
-          console.error("Endpoint not found:", error.config.url);
+          console.error("Endpoint tidak ditemukan:", requestUrl);
           break;
         case 500:
           console.error("Server error:", error.response.data);

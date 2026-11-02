@@ -220,6 +220,7 @@ const ExaminationSelector = ({ selectedItems, onChange, masterData }) => {
     </div>
   );
 };
+
 // --- MAIN COMPONENT ---
 export default function RegistrationForm({ onSuccess }) {
   const [loading, setLoading] = useState(false);
@@ -251,14 +252,12 @@ export default function RegistrationForm({ onSuccess }) {
   const [checkingSampleId, setCheckingSampleId] = useState(false);
   const [sampleIdMessage, setSampleIdMessage] = useState("");
 
-  // --- STATE BARU: Base Sequence untuk Penomoran Master ---
   const [baseSequence, setBaseSequence] = useState("");
   const [lastSampleString, setLastSampleString] = useState("");
 
   const [lastRmString, setLastRmString] = useState("-");
   const [checkingRm, setCheckingRm] = useState(false);
 
-  // Fetch Master Data & Inisialisasi Base Sequence HANYA SEKALI saat awal render
   useEffect(() => {
     const fetchInitialData = async () => {
       try {
@@ -288,7 +287,6 @@ export default function RegistrationForm({ onSuccess }) {
     fetchInitialData();
   }, []);
 
-  // HITUNG TOTAL BIAYA
   useEffect(() => {
     if (form.status_pembayaran === "gratis") {
       setTotalBiaya(0);
@@ -301,20 +299,17 @@ export default function RegistrationForm({ onSuccess }) {
     }
   }, [selectedItems, form.status_pembayaran]);
 
-  // CARI INSTALASI YANG DIBUTUHKAN (Unique)
   const requiredInstallations = useMemo(() => {
     const codes = selectedItems
       .map((item) => item.kode_sampel || "UMUM")
       .filter(Boolean);
 
-    // Sort agar urutannya konsisten 1 IMB, 2 IPK, dst.
     const uniqueCodes = [...new Set(codes)];
     return uniqueCodes.sort((a, b) =>
       a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }),
     );
   }, [selectedItems]);
 
-  // --- LOGIC PENOMORAN OTOMATIS BERDASARKAN BASE SEQUENCE ---
   useEffect(() => {
     const bulan = new Date().getMonth() + 1;
     const tahun = new Date().getFullYear();
@@ -337,7 +332,7 @@ export default function RegistrationForm({ onSuccess }) {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
   };
-  // Auto Calculate Age
+
   useEffect(() => {
     if (form.tgl_lahir) {
       const today = new Date();
@@ -419,7 +414,6 @@ export default function RegistrationForm({ onSuccess }) {
         if (res.data.found) {
           const patient = res.data.data;
           setForm((prev) => {
-            // ... logic kalkulasi umur (sama seperti di NIK)
             let calculatedAge = "";
             if (patient.tgl_lahir) {
               const today = new Date();
@@ -433,7 +427,7 @@ export default function RegistrationForm({ onSuccess }) {
 
             return {
               ...prev,
-              nik: patient.nik || "", // <-- Ambil NIK lama
+              nik: patient.nik || "",
               nama_pasien: patient.nama_pasien || "",
               tgl_lahir: patient.tgl_lahir
                 ? new Date(patient.tgl_lahir).toISOString().split("T")[0]
@@ -448,7 +442,6 @@ export default function RegistrationForm({ onSuccess }) {
             `Data pasien ditemukan dari No. RM: ${patient.nama_pasien}`,
           );
         }
-        // Jika RM tidak ditemukan, anggap RM baru (manual override), jangan clear form
       }
     } catch (error) {
       console.error("Gagal cek RM", error);
@@ -534,6 +527,7 @@ export default function RegistrationForm({ onSuccess }) {
     });
 
     try {
+      setLoading(true); // 🔥 PENAMBAHAN LOADING SPINNER
       await api.post("/registrations", payload);
       toast.success("Registrasi berhasil dibuat!");
       if (onSuccess) onSuccess();
@@ -573,9 +567,7 @@ export default function RegistrationForm({ onSuccess }) {
     }
   };
 
-  // --- HELPER UNTUK HIGHLIGHT NOMOR TERAKHIR ---
   const renderHighlightedSequence = (str) => {
-    // Abaikan jika string kosong atau berupa pesan error dari backend
     if (
       !str ||
       str === "Belum ada data registrasi" ||
@@ -584,13 +576,11 @@ export default function RegistrationForm({ onSuccess }) {
       return str;
     }
 
-    // Pisah berdasarkan koma jika ada lebih dari 1 sampel (misal: "1 IMB 5 2 2026, 2 IPK 5 2 2026")
     const samples = str.split(",").map((s) => s.trim());
 
     return samples.map((sample, sIndex) => {
       const parts = sample.split(" ");
 
-      // Nomor urut selalu berada di posisi ke-3 dari belakang (Kode URUT Bulan Tahun)
       if (parts.length >= 3) {
         const seqIndex = parts.length - 3;
 
@@ -600,7 +590,6 @@ export default function RegistrationForm({ onSuccess }) {
             {parts.map((part, pIndex) => (
               <span key={pIndex}>
                 {pIndex === seqIndex ? (
-                  // Style angka urutan disamakan dengan preview (cyan-600 & ditebalkan)
                   <span className="text-black font-black mx-0.5">{part}</span>
                 ) : (
                   <span className="text-yellow-900">{part}</span>
@@ -857,7 +846,6 @@ export default function RegistrationForm({ onSuccess }) {
                 )}
               </div>
 
-              {/* INPUT PENGIRIM INSTANSI SEKARANG BERDIRI SENDIRI DI SINI */}
               <FormInput
                 label="Pengirim/Instansi"
                 name="pengirim_instansi"
@@ -866,14 +854,13 @@ export default function RegistrationForm({ onSuccess }) {
                 placeholder="Jika ada"
               />
 
-              {/* === PANEL GENERATE NOMOR SAMPEL TERPUSAT === */}
+              {/* PANEL GENERATE NOMOR SAMPEL TERPUSAT */}
               <div className="space-y-3 bg-white p-4 border border-gray-200 rounded-xl shadow-sm">
                 <label className="text-sm font-bold text-gray-800 flex items-center gap-2 border-b border-gray-100 pb-2">
                   <Settings2 size={16} className="text-cyan-600" />
                   Konfigurasi Nomor Sampel
                 </label>
 
-                {/* INFO NOMOR TERAKHIR */}
                 <div className="bg-yellow-50/80 border border-yellow-200 rounded-lg p-2.5 mb-2 shadow-sm">
                   <p className="text-[10px] text-yellow-700 font-bold uppercase mb-0.5">
                     Riwayat Nomor Terakhir Database:
@@ -883,7 +870,6 @@ export default function RegistrationForm({ onSuccess }) {
                   </p>
                 </div>
 
-                {/* Input Khusus Start Nomor Urut */}
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-semibold text-gray-600">
                     Start Nomor Urut Baru (Bisa diubah manual)
@@ -912,9 +898,8 @@ export default function RegistrationForm({ onSuccess }) {
                       (Otomatis):
                     </p>
 
-                    {/* Hasil Generate Label (Read-Only UI) */}
                     <div className="flex flex-wrap gap-2">
-                      {requiredInstallations.map((kode, index) => {
+                      {requiredInstallations.map((kode) => {
                         const startNum = parseInt(baseSequence, 10) || 1;
                         return (
                           <div
@@ -932,7 +917,6 @@ export default function RegistrationForm({ onSuccess }) {
                   </div>
                 )}
 
-                {/* Pesan ketersediaan database */}
                 {form.no_sampel_lab && (
                   <div className="flex flex-col mt-2 pt-2 border-t border-gray-100">
                     <span
@@ -974,7 +958,9 @@ export default function RegistrationForm({ onSuccess }) {
             className="flex items-center gap-2 px-6 py-3 bg-linear-to-r from-cyan-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg shadow-cyan-200 hover:shadow-cyan-300 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? (
-              "Menyimpan..."
+              <>
+                <Loader2 size={18} className="animate-spin" /> Menyimpan...
+              </>
             ) : (
               <>
                 <Save size={18} /> Simpan Registrasi

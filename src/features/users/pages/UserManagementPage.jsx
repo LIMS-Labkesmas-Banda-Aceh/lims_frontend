@@ -9,14 +9,17 @@ import { Input } from "@/components/ui/input";
 export default function UserManagementPage() {
   const { users, loading, instalasiList, deleteUser, saveUser } = useUsers();
   const [searchTerm, setSearchTerm] = useState("");
-  
+
   // State untuk kontrol Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
 
-  const filteredUsers = users.filter((u) =>
-    u.username.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredUsers = users.filter(
+    (u) =>
+      u.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (u.fullname &&
+        u.fullname.toLowerCase().includes(searchTerm.toLowerCase())),
   );
 
   const handleAddNew = () => {
@@ -32,7 +35,11 @@ export default function UserManagementPage() {
       username: user.username,
       fullname: user.fullname || "",
       password: "",
-      role: user.role,
+      roles: Array.isArray(user.roles)
+        ? user.roles
+        : user.role
+          ? [user.role]
+          : ["input"],
       instalasi_id: user.instalasi_id ? user.instalasi_id.toString() : "",
     });
     setIsModalOpen(true);
@@ -49,17 +56,23 @@ export default function UserManagementPage() {
             Kelola akun dan hak akses pengguna sistem.
           </p>
         </div>
-        <Button onClick={handleAddNew} className="bg-teal-500 hover:bg-teal-600 text-white shadow-md">
+        <Button
+          onClick={handleAddNew}
+          className="bg-teal-500 hover:bg-teal-600 text-white shadow-md"
+        >
           <Plus size={18} className="mr-2" /> Tambah User
         </Button>
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex items-center gap-3">
         <div className="relative flex-1 max-w-sm">
-          <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search
+            size={18}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+          />
           <Input
             type="text"
-            placeholder="Cari username..."
+            placeholder="Cari username atau nama..."
             className="pl-10 bg-gray-50 border-gray-200"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -70,11 +83,11 @@ export default function UserManagementPage() {
         </div>
       </div>
 
-      <UserTable 
-        users={filteredUsers} 
-        loading={loading} 
-        onEdit={handleEdit} 
-        onDelete={deleteUser} 
+      <UserTable
+        users={filteredUsers}
+        loading={loading}
+        onEdit={handleEdit}
+        onDelete={deleteUser}
       />
 
       <UserFormDialog
