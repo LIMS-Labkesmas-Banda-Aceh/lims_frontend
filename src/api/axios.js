@@ -1,4 +1,5 @@
 import axios from "axios";
+import { toast } from "react-toastify";
 
 const baseURL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api";
@@ -30,18 +31,23 @@ api.interceptors.response.use(
 
       switch (error.response.status) {
         case 401:
-          // Jangan redirect jika 401 berasal dari endpoint login itu sendiri
           if (!requestUrl.includes("/login")) {
-            localStorage.clear(); // Bersihkan seluruh cache auth (token, user, roles)
+            localStorage.clear();
             globalThis.location.href = "/login";
           }
           break;
-        case 403:
-          console.error(
-            "Akses ditolak / Hak akses role tidak mencukupi:",
-            error.response.data,
-          );
+        case 403: {
+          const message =
+            error.response.data?.message ||
+            "Akses ditolak: Hak akses role Anda tidak mencukupi.";
+          console.error("Akses ditolak:", error.response.data);
+
+          // ✅ TAMPILKAN TOAST EROR AGAR PETUGAS TAHU HAK AKSESNYA DITOLAK
+          if (typeof toast?.error === "function") {
+            toast.error(message);
+          }
           break;
+        }
         case 404:
           console.error("Endpoint tidak ditemukan:", requestUrl);
           break;

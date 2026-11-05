@@ -1,4 +1,3 @@
-// src/features/logs/components/AccLogTable.jsx
 import React from "react";
 import {
   Table,
@@ -10,7 +9,7 @@ import {
 } from "@/components/ui/table";
 import {
   User,
-  Syringe,
+  FlaskConical,
   CheckSquare,
   ShieldCheck,
   Clock,
@@ -85,12 +84,12 @@ export default function AccLogTable({ logs = [] }) {
           <TableRow>
             <TableHead className="w-10 font-bold">No</TableHead>
             <TableHead className="font-bold">Sampel & Pasien</TableHead>
-            <TableHead className="font-bold">Petugas Input</TableHead>
+            <TableHead className="font-bold">Petugas Registrasi</TableHead>
             <TableHead className="font-bold text-center">
               WA Registrasi
             </TableHead>
-            <TableHead className="font-bold">Petugas Sampling</TableHead>
-            <TableHead className="font-bold">Verifikator</TableHead>
+            <TableHead className="font-bold">Analis / Input Lab</TableHead>
+            <TableHead className="font-bold">Verifikator Lab</TableHead>
             <TableHead className="font-bold">Dokter / Validator</TableHead>
             <TableHead className="font-bold text-center">
               WA LHU Hasil
@@ -127,7 +126,7 @@ export default function AccLogTable({ logs = [] }) {
                   )}
                 </TableCell>
 
-                {/* Petugas Input */}
+                {/* Petugas Input Registrasi */}
                 <TableCell>
                   <div className="flex items-center gap-1.5 text-xs font-medium text-gray-800">
                     <User className="w-3.5 h-3.5 text-blue-500 shrink-0" />
@@ -152,12 +151,12 @@ export default function AccLogTable({ logs = [] }) {
                   </div>
                 </TableCell>
 
-                {/* Petugas Sampling */}
+                {/* Analis / Input Hasil Lab */}
                 <TableCell>
                   {item.pemeriksa ? (
                     <div>
                       <div className="flex items-center gap-1.5 text-xs font-medium text-gray-800">
-                        <Syringe className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                        <FlaskConical className="w-3.5 h-3.5 text-cyan-600 shrink-0" />
                         <span>{item.pemeriksa}</span>
                       </div>
                       {item.waktu_pengambilan && (
@@ -169,12 +168,12 @@ export default function AccLogTable({ logs = [] }) {
                     </div>
                   ) : (
                     <span className="text-xs text-gray-400 italic">
-                      - Belum Sampling -
+                      - Belum Diuji -
                     </span>
                   )}
                 </TableCell>
 
-                {/* Petugas Verifikator */}
+                {/* Petugas Verifikator Lab */}
                 <TableCell>
                   {item.verifikator ? (
                     <div>
@@ -196,7 +195,7 @@ export default function AccLogTable({ logs = [] }) {
                   )}
                 </TableCell>
 
-                {/* Dokter / Validator */}
+                {/* Dokter / Validator Final */}
                 <TableCell>
                   {item.validator ? (
                     <div>

@@ -70,7 +70,7 @@ export default function ResultInputModal({
   };
 
   const handleSaveAll = async () => {
-    // 1. Validasi Input Wajib
+    // Validasi Input Wajib
     if (!jenisSpesimen || !jenisSpesimen.trim()) {
       toast.warning("Jenis Spesimen / Sampel wajib diisi!");
       return;
@@ -89,13 +89,13 @@ export default function ResultInputModal({
     try {
       setSaving(true);
 
-      // 2. Simpan Jenis Spesimen & Kondisi Sampel ke Database
+      // Simpan Jenis Spesimen & Kondisi Sampel ke Database
       await api.put(`/registrations/${registrationId}/spesimen`, {
         jenis_spesimen: jenisSpesimen.trim(),
         kondisi_sampel: kondisiSampel.trim(),
       });
 
-      // 3. Simpan Hasil Tes Secara Berurutan (Sequential) untuk Menghindari Race Condition
+      // Simpan Hasil Tes Secara Berurutan (Sequential) untuk Menghindari Race Condition
       for (const test of tests) {
         await api.put(`/tests/${test.id}/result`, {
           nilai: test.nilai || "",

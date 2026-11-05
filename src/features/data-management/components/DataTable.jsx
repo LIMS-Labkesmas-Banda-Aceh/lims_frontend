@@ -95,6 +95,17 @@ export default function DataTable({
   const navigate = useNavigate();
   const [sendingWaId, setSendingWaId] = useState(null);
 
+  // Helper Multi-Role Check
+  const hasRole = (...rolesToMatch) => {
+    const userRoles = user?.roles || (user?.role ? [user.role] : []);
+    return userRoles.some((r) => rolesToMatch.includes(r));
+  };
+
+  // Cek apakah user murni Kepala Labkesmas (View Only)
+  const isReadOnlyManager =
+    hasRole("kepala_labkesmas") &&
+    !hasRole("admin", "manajemen", "input", "kasir");
+
   const handleSendWA = async (id, namaPasien, isCustom) => {
     const fileTypeInfo = isCustom ? "Custom Upload LHU" : "LHU Standar";
     if (!window.confirm(`Kirim PDF ${fileTypeInfo} ke WhatsApp ${namaPasien}?`))
@@ -105,7 +116,6 @@ export default function DataTable({
       const res = await api.post(`/registrations/${id}/send-wa`);
 
       if (res.data.success) {
-        // Toast Sukses
         toast.add({
           title: "Pengiriman WA Berhasil",
           description:
@@ -114,7 +124,6 @@ export default function DataTable({
         });
         if (onRefreshData) onRefreshData();
       } else {
-        // Toast Gagal dari Respon Server
         toast.add({
           title: "Gagal Mengirim WA",
           description:
@@ -130,7 +139,6 @@ export default function DataTable({
         error.response?.data?.message ||
         "Terjadi kesalahan saat mengirim WA. Pastikan gateway aktif.";
 
-      // Toast Error Catch Exception
       toast.add({
         title: "Kesalahan Server",
         description: errorMsg,
@@ -155,7 +163,7 @@ export default function DataTable({
                 Detail Laporan
               </TableHead>
               <TableHead className="px-6 py-4 text-[11px] font-bold text-gray-500 uppercase tracking-wider h-auto">
-                Status
+                Status & Pembayaran
               </TableHead>
               <TableHead className="px-6 py-4 text-[11px] font-bold text-gray-500 uppercase tracking-wider h-auto text-center">
                 Tindakan
@@ -282,9 +290,28 @@ export default function DataTable({
                       </div>
                     </TableCell>
 
-                    {/* STATUS HASIL */}
+                    {/* STATUS HASIL & PEMBAYARAN */}
                     <TableCell className="px-6 py-4">
-                      <StatusBadge status={item.status} />
+                      <div className="flex flex-col gap-1">
+                        <StatusBadge status={item.status} />
+
+                        {/* BADGE PIPELINE STATUS PEMBAYARAN */}
+                        <div className="mt-1">
+                          {item.status_pembayaran === "sudah_bayar" ? (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1">
+                              <CheckCircle2 size={10} /> LUNAS
+                            </span>
+                          ) : item.status_pembayaran === "gratis" ? (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 inline-flex items-center gap-1">
+                              GRATIS
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 inline-flex items-center gap-1">
+                              <AlertCircle size={10} /> BELUM BAYAR
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </TableCell>
 
                     {/* TINDAKAN */}
@@ -292,31 +319,33 @@ export default function DataTable({
                       <div className="flex justify-center gap-2 items-center">
                         {item.status === "selesai" ? (
                           <>
-                            {(user?.role === "manajemen" ||
-                              user?.role === "admin") && (
-                              <Button
-                                size="sm"
-                                disabled={sendingWaId === item.id}
-                                onClick={() =>
-                                  handleSendWA(
-                                    item.id,
-                                    item.nama_pasien,
-                                    isCustomUpload,
-                                  )
-                                }
-                                className="bg-emerald-600 hover:bg-emerald-700 text-white h-7 px-2.5 text-xs shadow-md"
-                              >
-                                {sendingWaId === item.id ? (
-                                  <Loader2
-                                    size={14}
-                                    className="animate-spin mr-1"
-                                  />
-                                ) : (
-                                  <Send size={13} className="mr-1" />
-                                )}
-                                Kirim LHU
-                              </Button>
-                            )}
+                            {/* Tombol Kirim LHU WA */}
+                            {hasRole("manajemen", "admin") &&
+                              !isReadOnlyManager && (
+                                <Button
+                                  size="sm"
+                                  disabled={sendingWaId === item.id}
+                                  onClick={() =>
+                                    handleSendWA(
+                                      item.id,
+                                      item.nama_pasien,
+                                      isCustomUpload,
+                                    )
+                                  }
+                                  className="bg-emerald-600 hover:bg-emerald-700 text-white h-7 px-2.5 text-xs shadow-md"
+                                >
+                                  {sendingWaId === item.id ? (
+                                    <Loader2
+                                      size={14}
+                                      className="animate-spin mr-1"
+                                    />
+                                  ) : (
+                                    <Send size={13} className="mr-1" />
+                                  )}
+                                  Kirim LHU
+                                </Button>
+                              )}
+
                             <Button
                               size="sm"
                               onClick={() => handlePrintLHU(item.id)}
@@ -336,38 +365,47 @@ export default function DataTable({
                                 >
                                   <DownloadCloud size={14} />
                                 </a>
-                                <div className="w-px h-3 bg-emerald-200"></div>
-                                <button
+
+                                {!isReadOnlyManager && (
+                                  <>
+                                    <div className="w-px h-3 bg-emerald-200"></div>
+                                    <button
+                                      onClick={() => {
+                                        setSelectedUploadData(item);
+                                        setUploadModalOpen(true);
+                                      }}
+                                      className="p-1 text-blue-600 hover:bg-blue-600 hover:text-white rounded transition-colors"
+                                      title="Ganti Upload Custom LHU"
+                                    >
+                                      <UploadCloud size={14} />
+                                    </button>
+                                    <div className="w-px h-3 bg-emerald-200"></div>
+                                    <button
+                                      onClick={() =>
+                                        handleDeleteCustomLHU(item.id)
+                                      }
+                                      className="p-1 text-red-600 hover:bg-red-600 hover:text-white rounded transition-colors"
+                                      title="Hapus Custom LHU"
+                                    >
+                                      <Trash2 size={14} />
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            ) : (
+                              !isReadOnlyManager && (
+                                <Button
+                                  size="sm"
                                   onClick={() => {
                                     setSelectedUploadData(item);
                                     setUploadModalOpen(true);
                                   }}
-                                  className="p-1 text-blue-600 hover:bg-blue-600 hover:text-white rounded transition-colors"
-                                  title="Ganti Upload Custom LHU"
+                                  className="bg-cyan-600 hover:bg-cyan-700 text-white h-7 px-3 text-xs ml-1 shadow-md"
                                 >
-                                  <UploadCloud size={14} />
-                                </button>
-                                <div className="w-px h-3 bg-emerald-200"></div>
-                                <button
-                                  onClick={() => handleDeleteCustomLHU(item.id)}
-                                  className="p-1 text-red-600 hover:bg-red-600 hover:text-white rounded transition-colors"
-                                  title="Hapus Custom LHU"
-                                >
-                                  <Trash2 size={14} />
-                                </button>
-                              </div>
-                            ) : (
-                              <Button
-                                size="sm"
-                                onClick={() => {
-                                  setSelectedUploadData(item);
-                                  setUploadModalOpen(true);
-                                }}
-                                className="bg-cyan-600 hover:bg-cyan-700 text-white h-7 px-3 text-xs ml-1 shadow-md"
-                              >
-                                <UploadCloud size={14} className="mr-1.5" />{" "}
-                                Upload
-                              </Button>
+                                  <UploadCloud size={14} className="mr-1.5" />{" "}
+                                  Upload
+                                </Button>
+                              )
                             )}
                           </>
                         ) : (
@@ -381,31 +419,32 @@ export default function DataTable({
                           </Badge>
                         )}
 
-                        {(user?.role === "manajemen" ||
-                          user?.role === "admin") && (
-                          <div className="flex gap-1 ml-2 pl-2 border-l border-gray-200">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() =>
-                                navigate(`/registrations/edit/${item.id}`, {
-                                  state: { restrictItems: true },
-                                })
-                              }
-                              className="h-7 w-7 text-gray-500 hover:bg-blue-100 hover:text-blue-600 rounded-lg"
-                            >
-                              <Pencil size={14} />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleDelete(item.id)}
-                              className="h-7 w-7 text-gray-500 hover:bg-red-100 hover:text-red-600 rounded-lg"
-                            >
-                              <Trash2 size={14} />
-                            </Button>
-                          </div>
-                        )}
+                        {/* Tombol Edit & Delete Pasien */}
+                        {hasRole("manajemen", "admin") &&
+                          !isReadOnlyManager && (
+                            <div className="flex gap-1 ml-2 pl-2 border-l border-gray-200">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() =>
+                                  navigate(`/registrations/edit/${item.id}`, {
+                                    state: { restrictItems: true },
+                                  })
+                                }
+                                className="h-7 w-7 text-gray-500 hover:bg-blue-100 hover:text-blue-600 rounded-lg"
+                              >
+                                <Pencil size={14} />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleDelete(item.id)}
+                                className="h-7 w-7 text-gray-500 hover:bg-red-100 hover:text-red-600 rounded-lg"
+                              >
+                                <Trash2 size={14} />
+                              </Button>
+                            </div>
+                          )}
                       </div>
                     </TableCell>
                   </TableRow>

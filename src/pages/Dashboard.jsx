@@ -16,7 +16,12 @@ import {
   PlusCircle,
   Syringe,
   CheckSquare,
+  Loader2,
 } from "lucide-react";
+
+// --- Shadcn UI Components ---
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 // Components & Features
 import Sidebar from "../components/Sidebar";
@@ -26,27 +31,35 @@ import RegistrationDetail from "../features/registration/components/Registration
 import UserManagementPage from "../features/users/pages/UserManagementPage";
 import MasterPemeriksaan from "../features/master-pemeriksaan/pages/MasterPemeriksaanPage";
 
-// --- IMPORT FEATURE-BASED DARI RUANG LAB ---
+// --- IMPORT FEATURE-BASED ---
 import LabQueue from "../features/lab/pages/LabQueue";
-
 import DataManagement from "../features/data-management/pages/DataManagement";
 import ValidationQueue from "./ValidationQueue";
-import SamplerQueue from "./SamplerQueue";
-import FinanceDashboard from "./FinanceDashboard";
+import SamplerQueue from "../features/sampling/pages/SamplingPage";
+import FinanceDashboard from "../features/keuangan/pages/FinanceDashboard";
 import SystemSettings from "../components/SystemSettings";
 import LogsPage from "../features/auditlogs/pages/LogsPage";
 
-const StatCard = ({ title, value, icon: Icon, color, subtext }) => (
-  <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start justify-between hover:shadow-md transition-shadow">
-    <div>
-      <p className="text-sm font-medium text-gray-500 mb-1">{title}</p>
-      <h3 className="text-2xl font-bold text-gray-800">{value}</h3>
-      {subtext && <p className="text-xs text-gray-400 mt-2">{subtext}</p>}
-    </div>
-    <div className={`p-3 rounded-xl ${color}`}>
-      <Icon size={24} className="text-white" />
-    </div>
-  </div>
+const StatCard = ({ title, value, icon: Icon, colorClass, subtext }) => (
+  <Card className="border-slate-200 shadow-sm hover:shadow-md transition-all overflow-hidden relative group">
+    <div
+      className={`absolute bottom-0 left-0 h-1 w-full opacity-50 transition-opacity group-hover:opacity-100 ${colorClass.split(" ")[0]}`}
+    />
+    <CardContent className="p-5 flex items-start justify-between relative z-10 bg-white">
+      <div>
+        <p className="text-sm font-bold text-slate-500 mb-1">{title}</p>
+        <h3 className="text-2xl font-extrabold text-slate-800">{value}</h3>
+        {subtext && (
+          <p className="text-xs text-slate-400 mt-1 font-medium">{subtext}</p>
+        )}
+      </div>
+      <div
+        className={`p-3 rounded-xl transition-transform group-hover:scale-105 ${colorClass}`}
+      >
+        <Icon size={24} />
+      </div>
+    </CardContent>
+  </Card>
 );
 
 const DashboardOverview = ({
@@ -56,94 +69,99 @@ const DashboardOverview = ({
   onRefresh,
   userRoles = [],
 }) => {
-  // Pengecekan Akumulatif: User dianggap Pure Lab HANYA jika TIDAK memegang role lain yang berhak melihat Data Pasien
   const canViewPatientData = userRoles.some((r) =>
     ["admin", "input", "kasir", "manajemen", "kepala_labkesmas"].includes(r),
   );
-  const isPureLab = userRoles.includes("lab") && !canViewPatientData;
+  const isPureLab =
+    userRoles.some((r) =>
+      ["lab", "lab_input", "lab_verifikator"].includes(r),
+    ) && !canViewPatientData;
 
   return (
     <div className="space-y-8 animate-fade-in">
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
         <StatCard
           title="Total Registrasi"
           value={stats?.total || 0}
           icon={Users}
-          color="bg-blue-600"
+          colorClass="bg-blue-50/80 text-blue-600"
           subtext="Hari ini"
         />
         <StatCard
           title="Terdaftar"
           value={stats?.terdaftar || 0}
           icon={Clock}
-          color="bg-gray-500"
+          colorClass="bg-slate-100/80 text-slate-600"
           subtext="Menunggu sampel"
         />
         <StatCard
           title="Antrian Sampel"
           value={stats?.in_sampling || 0}
           icon={Syringe}
-          color="bg-red-500"
+          colorClass="bg-red-50/80 text-red-600"
           subtext="Sedang diambil"
         />
         <StatCard
           title="Diterima Lab"
           value={stats?.diterima_lab || 0}
           icon={PackageCheck}
-          color="bg-indigo-500"
+          colorClass="bg-indigo-50/80 text-indigo-600"
           subtext="Sampel diterima"
         />
         <StatCard
           title="Proses Lab"
           value={stats?.proses_lab || 0}
           icon={FlaskConical}
-          color="bg-yellow-500"
+          colorClass="bg-amber-50/80 text-amber-600"
           subtext="Sedang dianalisis"
         />
         <StatCard
           title="Verifikasi Lab"
           value={stats?.menunggu_verifikasi || 0}
           icon={CheckSquare}
-          color="bg-teal-500"
+          colorClass="bg-sky-50/80 text-sky-600"
           subtext="Menunggu ACC Verifikator"
         />
         <StatCard
           title="Selesai Uji"
           value={stats?.selesai_uji || 0}
           icon={FileCheck}
-          color="bg-purple-500"
+          colorClass="bg-purple-50/80 text-purple-600"
           subtext="Menunggu validasi dokter"
         />
         <StatCard
           title="Selesai"
           value={stats?.selesai || 0}
           icon={CheckCircle2}
-          color="bg-green-500"
+          colorClass="bg-teal-50/80 text-[#07b8a3]"
           subtext="Hasil keluar"
         />
       </div>
 
       {!isPureLab && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="font-bold text-lg text-gray-800 flex items-center gap-2">
-              <FlaskConical size={20} className="text-cyan-600" /> Pasien
-              Terbaru
-            </h3>
-            <button
-              onClick={() => onChangeView("list")}
-              className="text-sm text-cyan-600 font-medium hover:underline"
-            >
-              Lihat Semua
-            </button>
-          </div>
-          <RegistrationList
-            data={data}
-            onViewDetail={(item) => onChangeView("detail", item)}
-            onRefresh={onRefresh}
-            isDashboard={true}
-          />
-        </div>
+        <Card className="border-slate-200 shadow-sm">
+          <CardContent className="p-6">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="font-bold text-lg text-slate-800 flex items-center gap-2">
+                <FlaskConical size={20} className="text-[#07b8a3]" /> Pasien
+                Terbaru
+              </h3>
+              <Button
+                variant="link"
+                onClick={() => onChangeView("list")}
+                className="text-[#07b8a3] hover:text-[#058172] font-bold px-0"
+              >
+                Lihat Semua
+              </Button>
+            </div>
+            <RegistrationList
+              data={data}
+              onViewDetail={(item) => onChangeView("detail", item)}
+              onRefresh={onRefresh}
+              isDashboard={true}
+            />
+          </CardContent>
+        </Card>
       )}
     </div>
   );
@@ -153,18 +171,32 @@ export default function Dashboard() {
   const { user } = useAuth();
   const [view, setView] = useState("overview");
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+
   const [registrations, setRegistrations] = useState([]);
   const [selectedRegistration, setSelectedRegistration] = useState(null);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Normalisasi role user menjadi Array (Multi-Role Support & Fallback ke Single Role)
   const userRoles = user?.roles || (user?.role ? [user.role] : []);
+  const hasRole = (...rolesToMatch) =>
+    userRoles.some((r) => rolesToMatch.includes(r));
 
-  // Helper untuk pengecekan role
-  const hasRole = (...rolesToMatch) => {
-    return userRoles.some((r) => rolesToMatch.includes(r));
-  };
+  // 💡 AUTO-ROUTING VIEW UNTUK PETUGAS LAB MURNI
+  useEffect(() => {
+    if (!user) return;
+    const canViewPatientData = userRoles.some((r) =>
+      ["admin", "input", "kasir", "manajemen", "kepala_labkesmas"].includes(r),
+    );
+    const isPureLab =
+      userRoles.some((r) =>
+        ["lab", "lab_input", "lab_verifikator"].includes(r),
+      ) && !canViewPatientData;
+
+    if (isPureLab) {
+      setView("lab-queue");
+    }
+  }, [user, userRoles]);
 
   const fetchMainData = useCallback(async () => {
     try {
@@ -174,10 +206,9 @@ export default function Dashboard() {
       );
 
       const resStats = await api.get("/registrations/stats");
-
       if (resStats.data.success) {
         const d = resStats.data.data;
-        const mappedStats = {
+        setStats({
           total: Number(d.total || 0),
           terdaftar: Number(d.waiting_queue || 0),
           in_sampling: Number(d.in_sampling || 0),
@@ -186,9 +217,7 @@ export default function Dashboard() {
           menunggu_verifikasi: Number(d.waiting_verification || 0),
           selesai_uji: Number(d.waiting_validation || 0),
           selesai: Number(d.completed || 0),
-        };
-
-        setStats(mappedStats);
+        });
       }
     } catch (error) {
       console.error("Sinkronisasi gagal:", error);
@@ -203,26 +232,22 @@ export default function Dashboard() {
 
   const handleChangeView = useCallback(
     async (newView, item = null) => {
-      // Pembatasan tampilan list/detail HANYA jika user murni role 'lab' saja (tanpa role yang berhak lihat pasien)
       const canViewPatientData = userRoles.some((r) =>
         ["admin", "input", "kasir", "manajemen", "kepala_labkesmas"].includes(
           r,
         ),
       );
-      const isPureLab = userRoles.includes("lab") && !canViewPatientData;
+      const isPureLab =
+        userRoles.some((r) =>
+          ["lab", "lab_input", "lab_verifikator"].includes(r),
+        ) && !canViewPatientData;
 
-      if (isPureLab && (newView === "list" || newView === "detail")) {
-        return;
-      }
+      if (isPureLab && (newView === "list" || newView === "detail")) return;
 
       if (newView === "detail" && item) {
         try {
           const res = await api.get(`/registrations/${item.id}`);
-          if (res.data.success) {
-            setSelectedRegistration(res.data.data);
-          } else {
-            setSelectedRegistration(item);
-          }
+          setSelectedRegistration(res.data.success ? res.data.data : item);
         } catch (error) {
           console.error("Gagal mengambil rincian pasien:", error);
           setSelectedRegistration(item);
@@ -239,34 +264,52 @@ export default function Dashboard() {
     [userRoles],
   );
 
-  // Format label role untuk ditampilkan di header
   const displayRolesHeader = userRoles.length
     ? userRoles.join(", ").toUpperCase()
     : "STAFF";
 
   return (
-    <div className="min-h-screen bg-gray-50 flex font-sans">
+    <div className="min-h-screen bg-slate-50 flex font-sans">
       <Sidebar
         currentView={view}
         setView={setView}
         isMobileOpen={isMobileOpen}
         setIsMobileOpen={setIsMobileOpen}
+        isSidebarCollapsed={isSidebarCollapsed}
+        setIsSidebarCollapsed={setIsSidebarCollapsed}
       />
-      <div className="flex-1 md:ml-64">
-        <header className="bg-white/80 backdrop-blur-md sticky top-0 z-20 px-6 py-4 flex justify-between items-center border-b border-gray-100">
+
+      <div
+        className={`flex-1 transition-all duration-300 ease-in-out ${isSidebarCollapsed ? "md:ml-0" : "md:ml-64"}`}
+      >
+        <header className="bg-white/80 backdrop-blur-md sticky top-0 z-20 px-6 py-4 flex justify-between items-center border-b border-slate-100 shadow-sm">
           <div className="flex items-center gap-4">
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={() => setIsMobileOpen(true)}
-              className="md:hidden p-2 text-gray-500 hover:bg-gray-100 rounded-lg"
+              className="md:hidden text-slate-500 hover:bg-slate-100"
             >
               <Menu size={24} />
-            </button>
+            </Button>
+
+            {isSidebarCollapsed && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsSidebarCollapsed(false)}
+                className="hidden md:flex text-slate-500 hover:bg-slate-100 mr-2"
+              >
+                <Menu size={24} />
+              </Button>
+            )}
+
             <div>
-              <h2 className="text-xl font-bold text-gray-800 capitalize">
+              <h2 className="text-xl font-extrabold text-slate-800 capitalize tracking-tight">
                 {view === "overview" ? "Dashboard" : view.replace("-", " ")}
               </h2>
-              <p className="text-xs text-gray-400 flex items-center gap-1">
-                <Calendar size={12} />{" "}
+              <p className="text-xs font-medium text-slate-400 flex items-center gap-1.5 mt-0.5">
+                <Calendar size={12} className="text-[#07b8a3]" />{" "}
                 {new Date().toLocaleDateString("id-ID", {
                   weekday: "long",
                   day: "numeric",
@@ -277,19 +320,22 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="text-right">
-            <span className="block text-sm font-bold text-gray-700">
+            <span className="block text-sm font-bold text-slate-800">
               {user?.fullname}
             </span>
-            <span className="text-[10px] text-cyan-600 uppercase font-bold tracking-widest">
+            <span className="text-[10px] text-[#07b8a3] uppercase font-black tracking-wider">
               {displayRolesHeader}
             </span>
           </div>
         </header>
+
         <main className="p-6 md:p-8">
           {loading ? (
             <div className="flex flex-col items-center justify-center h-64 gap-4">
-              <div className="w-10 h-10 border-4 border-gray-200 border-t-cyan-500 rounded-full animate-spin"></div>
-              <p className="text-gray-400">Sinkronisasi Data...</p>
+              <Loader2 className="w-10 h-10 text-[#07b8a3] animate-spin" />
+              <p className="text-slate-500 font-medium text-sm">
+                Menyinkronkan Data...
+              </p>
             </div>
           ) : (
             <div className="max-w-7xl mx-auto">
@@ -302,8 +348,6 @@ export default function Dashboard() {
                   userRoles={userRoles}
                 />
               )}
-
-              {/* --- PATOLOGI KLINIK --- */}
               {view === "create-klinis" && (
                 <RegistrationForm
                   onSuccess={() => {
@@ -312,43 +356,19 @@ export default function Dashboard() {
                   }}
                 />
               )}
-
-              {/* --- KESEHATAN LINGKUNGAN --- */}
-              {view === "create-kesling" && (
-                <KeslingForm
-                  onSuccess={() => {
-                    fetchMainData();
-                    setView("list");
-                  }}
-                />
-              )}
-
-              {/* --- MIKROBIOLOGI --- */}
-              {view === "create-mikrobiologi" && (
-                <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 max-w-4xl mx-auto text-center">
-                  <h3 className="text-xl font-bold text-gray-800 mb-2">
-                    Form Registrasi Mikrobiologi
-                  </h3>
-                  <p className="text-sm text-gray-500">
-                    Modul formulir khusus mikrobiologi sedang dalam
-                    pengembangan.
-                  </p>
-                </div>
-              )}
-
               {view === "list" && (
                 <div className="space-y-6 animate-fade-in">
                   <div className="flex justify-between items-center">
-                    <h2 className="text-2xl font-bold text-gray-800">
+                    <h2 className="text-2xl font-bold text-slate-800 tracking-tight">
                       Data Pasien
                     </h2>
                     {hasRole("admin", "input") && (
-                      <button
+                      <Button
                         onClick={() => setView("create-klinis")}
-                        className="bg-[#07b8a3] text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2"
+                        className="bg-[#07b8a3] hover:bg-[#058172] text-white font-bold h-10 px-4"
                       >
-                        <PlusCircle size={18} /> Tambah Baru
-                      </button>
+                        <PlusCircle size={18} className="mr-2" /> Tambah Baru
+                      </Button>
                     )}
                   </div>
                   <RegistrationList
@@ -380,8 +400,6 @@ export default function Dashboard() {
               {view === "master" && <MasterPemeriksaan />}
               {view === "users" && <UserManagementPage />}
               {view === "settings" && <SystemSettings />}
-
-              {/* --- FITUR AUDIT LOGS & AKTIVITAS --- */}
               {view === "logs" && <LogsPage />}
             </div>
           )}

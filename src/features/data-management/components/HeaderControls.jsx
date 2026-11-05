@@ -32,6 +32,17 @@ export default function HeaderControls({
   setShowPdfModal,
   onExportExcel,
 }) {
+  // Helper Multi-Role Check
+  const hasRole = (...rolesToMatch) => {
+    const userRoles = user?.roles || (user?.role ? [user.role] : []);
+    return userRoles.some((r) => rolesToMatch.includes(r));
+  };
+
+  // Cek apakah user murni Kepala Labkesmas (View Only)
+  const isReadOnlyManager =
+    hasRole("kepala_labkesmas") &&
+    !hasRole("admin", "manajemen", "input", "kasir");
+
   return (
     <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 print:hidden">
       {/* Bagian Kiri: Judul & Ikon */}
@@ -53,7 +64,6 @@ export default function HeaderControls({
       <div className="flex flex-col lg:flex-row items-center gap-4 w-full xl:w-auto xl:ml-auto">
         {/* Grup Filter (Sort & Search) */}
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
-          {/* Select Sorting dengan Shadcn */}
           <Select value={sortBy} onValueChange={setSortBy}>
             <SelectTrigger className="w-full sm:w-[180px] bg-white h-10">
               <div className="flex items-center gap-2 text-gray-600">
@@ -68,7 +78,6 @@ export default function HeaderControls({
             </SelectContent>
           </Select>
 
-          {/* Search Input dengan Shadcn */}
           <div className="relative w-full sm:w-[280px]">
             <Search
               className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
@@ -97,7 +106,7 @@ export default function HeaderControls({
 
         {/* Grup Tombol Aksi */}
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full lg:w-auto">
-          {user?.role === "admin" && (
+          {hasRole("admin") && (
             <Button
               onClick={handleForceBackup}
               className="w-full sm:w-auto bg-slate-700 hover:bg-slate-800 text-white shadow-md shadow-slate-200 h-10 font-semibold"
@@ -107,20 +116,25 @@ export default function HeaderControls({
             </Button>
           )}
 
-          <Button
-            onClick={() => setShowPdfModal(true)}
-            className="w-full sm:w-auto bg-yellow-600 hover:bg-yellow-700 text-white shadow-md shadow-yellow-200 h-10 font-semibold"
-            title="Download Rekap PDF"
-          >
-            <FileText size={18} className="mr-2" /> Recap PDF
-          </Button>
+          {/* Tombol Recap PDF disembunyikan untuk Kepala Labkesmas */}
+          {!isReadOnlyManager && (
+            <Button
+              onClick={() => setShowPdfModal(true)}
+              className="w-full sm:w-auto bg-yellow-600 hover:bg-yellow-700 text-white shadow-md shadow-yellow-200 h-10 font-semibold"
+              title="Download Rekap PDF"
+            >
+              <FileText size={18} className="mr-2" /> Recap PDF
+            </Button>
+          )}
 
-          <Button
-            onClick={onExportExcel}
-            className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white shadow-md shadow-green-200 h-10 font-semibold"
-          >
-            <Download size={18} className="mr-2" /> Export Excel
-          </Button>
+          {!isReadOnlyManager && (
+            <Button
+              onClick={onExportExcel}
+              className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white shadow-md shadow-green-200 h-10 font-semibold"
+            >
+              <Download size={18} className="mr-2" /> Export Excel
+            </Button>
+          )}
         </div>
       </div>
     </div>

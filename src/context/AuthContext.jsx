@@ -34,14 +34,11 @@ export const AuthProvider = ({ children }) => {
     checkUser();
   }, []);
 
-  // Gunakan useCallback agar referensi fungsi tidak berubah-ubah pada re-render
   const logout = useCallback((reason = "Berhasil logout") => {
     localStorage.removeItem("token");
     setUser(null);
     toast.info(reason);
 
-    // Redirect paksa ke halaman login untuk memastikan UI tertutup
-    // Gunakan ini jika tidak menghandle proteksi route secara ketat di root
     if (window.location.pathname !== "/login") {
       window.location.href = "/login";
     }
@@ -54,69 +51,103 @@ export const AuthProvider = ({ children }) => {
 
       localStorage.setItem("token", token);
       setUser(user);
-      // Toast sukses tetap dipertahankan sebagai feedback positif
       toast.success(`Selamat datang, ${user.fullname}!`);
       return { success: true };
     } catch (error) {
-      // Tangkap pesan error dari backend
       const errorMessage =
         error.response?.data?.message ||
         "Terjadi kesalahan pada server. Silakan coba lagi.";
 
-      // Hapus toast.error di sini agar UI form yang menghandle errornya secara visual
       return { success: false, message: errorMessage };
     }
   };
 
   // ==========================================
-  // IDLE TIMER LOGIC (Sistem Auto-Logout 5 Menit)
+  // HELPER MULTI-ROLE & READ-ONLY CHECK
   // ==========================================
+  const hasRole = useCallback(
+    (...rolesToMatch) => {
+      if (!user) return false;
+      const userRoles = Array.isArray(user?.roles)
+        ? user.roles
+        : user?.role
+          ? [user.role]
+          : [];
+
+      // Jika user memiliki role admin, selalu punya akses
+      if (userRoles.includes("admin")) return true;
+
+      return rolesToMatch.some((roleToMatch) => {
+        // Jika komponen meminta role "lab", izinkan juga jika user memiliki role lab_input atau lab_verifikator
+        if (roleToMatch === "lab") {
+          return userRoles.some((r) =>
+            ["lab", "lab_input", "lab_verifikator"].includes(r),
+          );
+        }
+        return userRoles.includes(roleToMatch);
+      });
+    },
+    [user],
+  );
+
+  const isReadOnly = useMemo(() => {
+    if (!user) return false;
+    const isManager = hasRole("kepala_labkesmas");
+    const hasOperationalRole = hasRole(
+      "admin",
+      "lab",
+      "lab_input",
+      "lab_verifikator",
+      "input",
+      "validator",
+      "kasir",
+      "manajemen",
+    );
+    return isManager && !hasOperationalRole;
+  }, [user, hasRole]);
+
+  // IDLE TIMER LOGIC (30 Menit)
   useEffect(() => {
-    // Jika tidak ada user (belum login), hentikan logic timer
     if (!user) return;
 
     let timeoutId;
-
-    // Fungsi untuk mereset timer setiap kali ada aktivitas
     const resetTimer = () => {
       if (timeoutId) clearTimeout(timeoutId);
-
-      // Set waktu idle 30 menit (1800000 ms) untuk auto-logout
       timeoutId = setTimeout(() => {
         logout("Sesi berakhir karena tidak ada aktivitas selama 30 menit.");
       }, 1800000);
     };
 
-    // Jalankan timer pertama kali saat komponen dimount dan user login
     resetTimer();
 
-    // Daftar event yang dianggap sebagai "aktivitas"
-    // Best practice: Hindari 'mousemove' karena terlalu sering ter-trigger dan membebani CPU (Performance Issue).
-    // Kombinasi mousedown, keydown, scroll, dan touchstart sudah lebih dari cukup.
     const events = ["mousedown", "keydown", "scroll", "touchstart"];
-
     const handleUserActivity = () => {
       resetTimer();
     };
 
-    // Daftarkan event listener ke window
     events.forEach((event) => {
       window.addEventListener(event, handleUserActivity);
     });
 
-    // Cleanup function: Hapus listener dan timer jika komponen unmount atau user di-set null (logout)
-    // Ini krusial agar tidak terjadi memory leak!
     return () => {
       if (timeoutId) clearTimeout(timeoutId);
       events.forEach((event) => {
         window.removeEventListener(event, handleUserActivity);
       });
     };
-  }, [user, logout]); // Effect ini akan bereaksi setiap kali state 'user' berubah
+  }, [user, logout]);
 
+  // Masukkan hasRole dan isReadOnly ke value Context
   const authContextValue = useMemo(
-    () => ({ user, login, logout: () => logout(), loading }),
-    [user, loading, logout],
+    () => ({
+      user,
+      login,
+      logout: () => logout(),
+      loading,
+      hasRole,
+      isReadOnly,
+    }),
+    [user, loading, logout, hasRole, isReadOnly],
   );
 
   return (

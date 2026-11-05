@@ -6,217 +6,123 @@ import {
   User,
   FlaskConical,
   FileSpreadsheet,
-  Search,
-  Plus,
   Loader2,
-  Minus,
   Settings2,
+  ClipboardList,
+  CalendarDays,
 } from "lucide-react";
 
-// --- Reusable Components ---
+// --- Shadcn Components ---
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Card, CardContent } from "@/components/ui/card";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import ExaminationSelector from "@/features/master-pemeriksaan/components/ExaminationSelector.jsx";
+
+// --- Reusable Form Components ---
 const FormInput = ({ label, icon: Icon, type = "text", ...props }) => (
   <div className="space-y-1.5">
-    <label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-      {Icon && <Icon size={14} className="text-cyan-600" />}
+    <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+      {Icon && <Icon size={14} className="text-[#07b8a3]" />}
       {label}
     </label>
-    <input
+    <Input
       type={type}
-      className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200 transition-all outline-none text-sm text-gray-800 placeholder-gray-400"
+      className="w-full focus-visible:ring-2 focus-visible:ring-[#07b8a3] focus-visible:ring-offset-1"
       {...props}
     />
   </div>
 );
 
-const FormSelect = ({ label, children, ...props }) => (
-  <div className="space-y-1.5">
-    <label className="text-sm font-semibold text-gray-700">{label}</label>
-    <div className="relative">
-      <select
-        className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200 transition-all outline-none text-sm appearance-none"
-        {...props}
-      >
-        {children}
-      </select>
-      <div className="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-gray-500">
-        ▼
-      </div>
-    </div>
+const FormSelect = ({ label, options, value, onChange, placeholder }) => (
+  <div className="space-y-1.5 w-full">
+    {label && (
+      <label className="text-sm font-semibold text-slate-700 block">
+        {label}
+      </label>
+    )}
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger className="w-full focus:ring-[#07b8a3] h-10">
+        <SelectValue placeholder={placeholder || "Pilih..."} />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((opt) => (
+          <SelectItem key={opt.value} value={opt.value}>
+            {opt.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   </div>
 );
 
 const FormTextarea = ({ label, ...props }) => (
   <div className="space-y-1.5">
-    <label className="text-sm font-semibold text-gray-700">{label}</label>
-    <textarea
-      className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200 transition-all outline-none text-sm min-h-[100px]"
+    <label className="text-sm font-semibold text-slate-700">{label}</label>
+    <Textarea
+      className="min-h-[100px] focus-visible:ring-2 focus-visible:ring-[#07b8a3] focus-visible:ring-offset-1"
       {...props}
     />
   </div>
 );
 
-// --- EXAMINATION SELECTOR ---
-const ExaminationSelector = ({ selectedItems, onChange, masterData }) => {
-  const [searchTerm, setSearchTerm] = useState("");
-
-  const groupedData = masterData.reduce((acc, item) => {
-    const groupName = item.nama_instalasi
-      ? item.nama_instalasi.toUpperCase()
-      : "LAINNYA / UMUM";
-
-    if (!acc[groupName]) acc[groupName] = [];
-    acc[groupName].push(item);
-    return acc;
-  }, {});
-
-  const sortedGroups = Object.entries(groupedData).sort((a, b) => {
-    const groupA = a[0];
-    const groupB = b[0];
-
-    if (groupA === "LAINNYA / UMUM") return 1;
-    if (groupB === "LAINNYA / UMUM") return -1;
-
-    const kodeA = a[1][0]?.kode_sampel || "";
-    const kodeB = b[1][0]?.kode_sampel || "";
-
-    return kodeA.localeCompare(kodeB, undefined, {
-      numeric: true,
-      sensitivity: "base",
-    });
-  });
-
-  const getItemQty = (id) => {
-    const found = selectedItems.find((i) => i.id === id);
-    return found ? found.qty : 0;
-  };
-
-  const handleAdd = (item) => {
-    const existing = selectedItems.find((i) => i.id === item.id);
-    if (existing) {
-      onChange(
-        selectedItems.map((i) =>
-          i.id === item.id ? { ...i, qty: i.qty + 1 } : i,
-        ),
-      );
-    } else {
-      onChange([...selectedItems, { ...item, qty: 1 }]);
-    }
-  };
-
-  const handleRemove = (item) => {
-    const existing = selectedItems.find((i) => i.id === item.id);
-    if (existing) {
-      if (existing.qty > 1) {
-        onChange(
-          selectedItems.map((i) =>
-            i.id === item.id ? { ...i, qty: i.qty - 1 } : i,
-          ),
-        );
-      } else {
-        onChange(selectedItems.filter((i) => i.id !== item.id));
-      }
-    }
-  };
-
-  const formatRupiah = (num) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-    }).format(num);
-  };
+const FormDatePicker = ({ label, value, onChange }) => {
+  const dateValue = value ? new Date(value) : undefined;
 
   return (
-    <div className="border border-gray-200 rounded-xl p-4 bg-gray-50">
-      <div className="mb-4">
-        <label className="text-sm font-semibold text-gray-700 mb-2 block">
-          Pilih Item Pemeriksaan (SK Retribusi)
-        </label>
-        <div className="relative">
-          <Search size={16} className="absolute left-3 top-3 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Cari pemeriksaan (misal: Gula Darah, Nyamuk)..."
-            className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-cyan-200 text-sm"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+    <div className="space-y-1.5 flex flex-col">
+      <label className="text-sm font-semibold text-slate-700">{label}</label>
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            className={`w-full justify-start text-left font-normal h-10 border-slate-200 focus-visible:ring-2 focus-visible:ring-[#07b8a3] ${
+              !value ? "text-slate-500" : "text-slate-800 font-medium"
+            }`}
+          >
+            <CalendarDays className="mr-2 h-4 w-4 text-[#07b8a3]" />
+            {value
+              ? new Date(value).toLocaleDateString("id-ID", {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                })
+              : "Pilih Tanggal"}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-auto p-0" align="start">
+          <Calendar
+            mode="single"
+            selected={dateValue}
+            onSelect={(day) => {
+              if (day) {
+                const offset = day.getTimezoneOffset();
+                const adjusted = new Date(day.getTime() - offset * 60 * 1000);
+                onChange(adjusted.toISOString().split("T")[0]);
+              } else {
+                onChange("");
+              }
+            }}
+            initialFocus
+            captionLayout="dropdown"
+            fromYear={1920}
+            toYear={new Date().getFullYear() + 5}
           />
-        </div>
-      </div>
-      <div className="max-h-[400px] overflow-y-auto space-y-4 pr-2 custom-scrollbar">
-        {sortedGroups.map(([groupName, items]) => {
-          const filteredItems = items.filter((item) =>
-            item.nama_pemeriksaan
-              .toLowerCase()
-              .includes(searchTerm.toLowerCase()),
-          );
-          if (filteredItems.length === 0) return null;
-          return (
-            <div key={groupName}>
-              <h4 className="text-xs font-bold text-cyan-700 uppercase tracking-wider mb-2 sticky top-0 bg-gray-50 py-1 z-10">
-                {groupName}
-              </h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                {filteredItems.map((item) => {
-                  const qty = getItemQty(item.id);
-                  const isSelected = qty > 0;
-                  return (
-                    <div
-                      key={item.id}
-                      className={`p-3 rounded-lg border transition-all flex justify-between items-center ${
-                        isSelected
-                          ? "bg-cyan-50 border-cyan-500 shadow-sm"
-                          : "bg-white border-gray-200"
-                      }`}
-                    >
-                      <div className="flex-1 min-w-0 pr-2">
-                        <p
-                          className="text-sm font-medium text-gray-800 truncate"
-                          title={item.nama_pemeriksaan}
-                        >
-                          {item.nama_pemeriksaan}
-                        </p>
-                        <p className="text-xs text-gray-500">
-                          {formatRupiah(item.harga)}
-                          {item.kode_sampel && (
-                            <span className="ml-2 text-emerald-600 font-medium">
-                              ({item.kode_sampel})
-                            </span>
-                          )}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2 bg-white rounded-lg border border-gray-200 p-1">
-                        <button
-                          type="button"
-                          onClick={() => handleRemove(item)}
-                          disabled={!isSelected}
-                          className="w-6 h-6 flex items-center justify-center rounded bg-gray-100 hover:bg-gray-200 text-gray-600 disabled:opacity-30 transition"
-                        >
-                          <Minus size={12} />
-                        </button>
-                        <span
-                          className={`text-xs font-bold w-4 text-center ${
-                            isSelected ? "text-cyan-700" : "text-gray-300"
-                          }`}
-                        >
-                          {qty}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleAdd(item)}
-                          className="w-6 h-6 flex items-center justify-center rounded bg-cyan-100 hover:bg-cyan-200 text-cyan-700 transition"
-                        >
-                          <Plus size={12} />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 };
@@ -466,11 +372,11 @@ export default function RegistrationForm({ onSuccess }) {
 
         if (res.data.available) {
           setIsSampleIdAvailable(true);
-          setSampleIdMessage("Semua nomor sampel tersedia ✅");
+          setSampleIdMessage("Semua nomor sampel tersedia ");
         } else {
           setIsSampleIdAvailable(false);
           setSampleIdMessage(
-            "Terdapat nomor sampel yang bentrok/sudah digunakan ❌",
+            "Terdapat nomor sampel yang bentrok/sudah digunakan ",
           );
         }
       } catch (error) {
@@ -527,7 +433,7 @@ export default function RegistrationForm({ onSuccess }) {
     });
 
     try {
-      setLoading(true); // 🔥 PENAMBAHAN LOADING SPINNER
+      setLoading(true);
       await api.post("/registrations", payload);
       toast.success("Registrasi berhasil dibuat!");
       if (onSuccess) onSuccess();
@@ -592,7 +498,7 @@ export default function RegistrationForm({ onSuccess }) {
                 {pIndex === seqIndex ? (
                   <span className="text-black font-black mx-0.5">{part}</span>
                 ) : (
-                  <span className="text-yellow-900">{part}</span>
+                  <span className="text-slate-600">{part}</span>
                 )}
                 {pIndex < parts.length - 1 && " "}
               </span>
@@ -618,357 +524,392 @@ export default function RegistrationForm({ onSuccess }) {
     }).format(num);
 
   return (
-    <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 animate-fade-in">
-      <div className="flex flex-col md:flex-row md:items-start justify-between mb-8 border-b border-gray-100 pb-4 gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-gray-800">
-            Registrasi Pasien Baru (BLKM)
+    <Card className="border-slate-200 shadow-sm animate-fade-in bg-white">
+      <CardContent className="p-6 md:p-8">
+        {/* HEADER */}
+        <div className="mb-6">
+          <h2 className="text-2xl font-bold text-slate-800 tracking-tight">
+            Registrasi Pasien Baru
           </h2>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-slate-500 mt-1">
             Lengkapi formulir dan pilih jenis pemeriksaan sesuai SK Retribusi.
           </p>
         </div>
 
-        <div className="flex flex-row items-end gap-2 p-2 rounded-xl">
+        {/* ASAL SAMPEL & PEMBAYARAN */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 p-5 bg-slate-50 border border-slate-100 rounded-2xl mb-8">
           <FormSelect
-            label="Asal Sampel"
-            name="asal_sampel"
+            label="Kategori Asal Sampel"
             value={form.asal_sampel}
-            onChange={(e) => {
-              const newVal = e.target.value;
+            onChange={(value) => {
               setForm((prev) => ({
                 ...prev,
-                asal_sampel: newVal,
+                asal_sampel: value,
                 status_pembayaran:
-                  newVal === "Mandiri" ? "berbayar" : prev.status_pembayaran,
+                  value === "Mandiri" ? "berbayar" : prev.status_pembayaran,
               }));
             }}
-          >
-            <option value="Mandiri">Mandiri (Umum)</option>
-            <option value="Rujukan">Rujukan (Faskes/RS)</option>
-          </FormSelect>
+            options={[
+              { value: "Mandiri", label: "Mandiri (Pasien Umum)" },
+              { value: "Rujukan", label: "Rujukan (Faskes / RS / Instansi)" },
+            ]}
+          />
 
           {form.asal_sampel === "Rujukan" && (
             <FormSelect
-              label="Status Pembayaran"
-              name="status_pembayaran"
+              label="Status Tagihan Pembayaran"
               value={form.status_pembayaran}
-              onChange={handleChange}
-            >
-              <option value="berbayar">Berbayar</option>
-              <option value="gratis">Tidak Berbayar / Program</option>
-            </FormSelect>
+              onChange={(value) =>
+                handleChange({
+                  target: { name: "status_pembayaran", value },
+                })
+              }
+              options={[
+                { value: "berbayar", label: "Berbayar (Dikenakan Tarif)" },
+                {
+                  value: "gratis",
+                  label: "Tidak Berbayar (Gratis / Program Khusus)",
+                },
+              ]}
+            />
           )}
         </div>
-      </div>
 
-      <form onSubmit={handleSubmit} className="space-y-8">
-        <div>
-          <h3 className="text-base font-bold text-cyan-700 mb-4 flex items-center gap-2">
-            <User size={18} /> Identitas Pasien
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            <div className="relative">
-              <FormInput
-                label="NIK"
-                name="nik"
-                value={form.nik}
-                type="text"
-                required
-                inputMode="numeric"
-                onBlur={(e) => handleCheckNik(e.target.value)}
-                onChange={(e) => {
-                  const rawValue = e.target.value;
-                  const cleanValue = rawValue.replace(/\D/g, "");
-                  if (cleanValue.length <= 16) {
-                    handleChange({
-                      target: { name: "nik", value: cleanValue },
-                    });
-                    if (cleanValue.length === 16) {
-                      handleCheckNik(cleanValue);
+        <form onSubmit={handleSubmit} className="space-y-10">
+          {/* IDENTITAS PASIEN */}
+          <div>
+            <h3 className="text-base font-bold text-[#07b8a3] mb-4 flex items-center gap-2">
+              <User size={18} /> Identitas Pasien
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="relative">
+                <FormInput
+                  label="NIK"
+                  name="nik"
+                  value={form.nik}
+                  type="text"
+                  required
+                  inputMode="numeric"
+                  onBlur={(e) => handleCheckNik(e.target.value)}
+                  onChange={(e) => {
+                    const rawValue = e.target.value;
+                    const cleanValue = rawValue.replace(/\D/g, "");
+                    if (cleanValue.length <= 16) {
+                      handleChange({
+                        target: { name: "nik", value: cleanValue },
+                      });
+                      if (cleanValue.length === 16) {
+                        handleCheckNik(cleanValue);
+                      }
                     }
+                  }}
+                  placeholder="16 digit NIK"
+                />
+                {checkingNik && (
+                  <div className="absolute top-[34px] right-3">
+                    <Loader2
+                      className="animate-spin text-[#07b8a3]"
+                      size={18}
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="relative">
+                <FormInput
+                  label="No. Rekam Medik (RM)"
+                  name="no_rekam_medik"
+                  value={form.no_rekam_medik}
+                  onChange={handleChange}
+                  onBlur={(e) => handleCheckRm(e.target.value)}
+                  placeholder="Contoh: 0001"
+                />
+                <span className="absolute left-0 -top-5 text-[10px] text-[#07b8a3] font-bold tracking-wide">
+                  NO. RM TERAKHIR: {lastRmString}
+                </span>
+                {checkingRm && (
+                  <div className="absolute top-[34px] right-3">
+                    <Loader2
+                      className="animate-spin text-[#07b8a3]"
+                      size={18}
+                    />
+                  </div>
+                )}
+              </div>
+              <FormInput
+                label="Dokter Pengirim"
+                name="dokter"
+                value={form.dokter}
+                onChange={handleChange}
+                placeholder="Nama Dokter (opsional)"
+              />
+              <FormInput
+                label="Alamat Dokter/Klinik"
+                name="alamat_dokter"
+                value={form.alamat_dokter}
+                onChange={handleChange}
+                placeholder="Asal Klinik/RS (opsional)"
+              />
+              <FormInput
+                label="Nama Lengkap Pasien"
+                name="nama_pasien"
+                value={form.nama_pasien}
+                onChange={handleChange}
+                required
+                placeholder="Nama sesuai KTP"
+              />
+              <div className="grid grid-cols-2 gap-3">
+                {/* === PENERAPAN FORM DATE PICKER SHADCN === */}
+                <FormDatePicker
+                  label="Tgl Lahir"
+                  value={form.tgl_lahir}
+                  onChange={(dateStr) =>
+                    handleChange({
+                      target: { name: "tgl_lahir", value: dateStr },
+                    })
                   }
-                }}
-                placeholder="16 digit NIK"
-              />
-              {checkingNik && (
-                <div className="absolute top-[34px] right-3">
-                  <Loader2 className="animate-spin text-cyan-600" size={18} />
-                </div>
-              )}
-            </div>
-            <div className="relative">
-              <FormInput
-                label="No. Rekam Medik (RM)"
-                name="no_rekam_medik"
-                value={form.no_rekam_medik}
-                onChange={handleChange}
-                onBlur={(e) => handleCheckRm(e.target.value)}
-                placeholder="Contoh: 0001"
-              />
-              <span className="absolute left-0 -top-5 text-[10px] text-cyan-600 font-medium">
-                No. RM Terakhir: {lastRmString}
-              </span>
-              {checkingRm && (
-                <div className="absolute top-[34px] right-3">
-                  <Loader2 className="animate-spin text-cyan-600" size={18} />
-                </div>
-              )}
-            </div>
-            <FormInput
-              label="Dokter"
-              name="dokter"
-              value={form.dokter}
-              onChange={handleChange}
-              placeholder="Nama Dokter (opsional)"
-            />
-            <FormInput
-              label="Alamat Dokter"
-              name="alamat_dokter"
-              value={form.alamat_dokter}
-              onChange={handleChange}
-              placeholder="Asal Klinik/RS Dokter (opsional)"
-            />
-            <FormInput
-              label="Nama Lengkap"
-              name="nama_pasien"
-              value={form.nama_pasien}
-              onChange={handleChange}
-              required
-              placeholder="Nama sesuai KTP"
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <FormInput
-                label="Tgl Lahir"
-                type="date"
-                name="tgl_lahir"
-                value={form.tgl_lahir}
-                onChange={handleChange}
+                />
+                <FormInput
+                  label="Umur (Th)"
+                  type="number"
+                  name="umur"
+                  value={form.umur}
+                  onChange={handleChange}
+                  placeholder="Otomatis"
+                />
+              </div>
+              <FormSelect
+                label="Jenis Kelamin"
+                value={form.jenis_kelamin}
+                onChange={(value) =>
+                  handleChange({ target: { name: "jenis_kelamin", value } })
+                }
+                options={[
+                  { value: "L", label: "Laki-laki" },
+                  { value: "P", label: "Perempuan" },
+                ]}
               />
               <FormInput
-                label="Umur (Th)"
-                type="number"
-                name="umur"
-                value={form.umur}
+                label="No. Kontak / WhatsApp"
+                name="no_kontak"
+                value={form.no_kontak}
                 onChange={handleChange}
-                placeholder="Otomatis"
+                placeholder="08..."
               />
+              <div className="lg:col-span-3">
+                <FormTextarea
+                  label="Alamat Lengkap"
+                  name="alamat"
+                  value={form.alamat}
+                  onChange={handleChange}
+                  placeholder="Nama Jalan, Desa, Kecamatan..."
+                />
+              </div>
             </div>
-            <FormSelect
-              label="Jenis Kelamin"
-              name="jenis_kelamin"
-              value={form.jenis_kelamin}
-              onChange={handleChange}
-            >
-              <option value="L">Laki-laki</option>
-              <option value="P">Perempuan</option>
-            </FormSelect>
-            <FormInput
-              label="No. Kontak / HP"
-              name="no_kontak"
-              value={form.no_kontak}
-              onChange={handleChange}
-              placeholder="08..."
-            />
+          </div>
+
+          <hr className="border-slate-100" />
+
+          {/* DATA PEMERIKSAAN */}
+          <div>
+            <h3 className="text-base font-bold text-[#07b8a3] mb-4 flex items-center gap-2">
+              <FlaskConical size={18} /> Pilih Pemeriksaan & Layanan
+            </h3>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* REUSABLE Examinationselecter */}
+              <div className="lg:col-span-2">
+                <ExaminationSelector
+                  masterData={masterPemeriksaan}
+                  selectedItems={selectedItems}
+                  onChange={setSelectedItems}
+                />
+              </div>
+
+              <div className="space-y-4 flex flex-col">
+                <Card className="bg-teal-50 border-teal-100 shadow-sm">
+                  <CardContent className="p-5">
+                    <div>
+                      <p className="text-sm font-semibold text-teal-800 mb-1">
+                        Total Estimasi Biaya
+                      </p>
+                      <p className="text-3xl font-extrabold text-[#07b8a3] tracking-tight">
+                        {formatRupiah(totalBiaya)}
+                      </p>
+                    </div>
+
+                    {selectedItems.length > 0 && (
+                      <div className="mt-5 pt-4 border-t border-teal-200/50">
+                        <p className="text-[10px] uppercase font-bold text-teal-800 mb-2">
+                          Rincian Item Terpilih:
+                        </p>
+                        <ul className="space-y-1.5 max-h-40 overflow-y-auto custom-scrollbar pr-2">
+                          {selectedItems.map((item) => (
+                            <li
+                              key={item.id}
+                              className="text-xs text-teal-900 flex justify-between border-b border-teal-100/50 pb-1.5 last:border-0 items-center"
+                            >
+                              <span
+                                className="truncate w-[55%] font-medium"
+                                title={item.nama_pemeriksaan}
+                              >
+                                {item.nama_pemeriksaan}
+                              </span>
+                              <div className="flex gap-2 items-center">
+                                <span className="font-bold text-[10px] bg-white px-1.5 py-0.5 rounded border border-teal-200 text-teal-700">
+                                  x{item.qty}
+                                </span>
+                                <span className="font-mono font-semibold text-teal-700">
+                                  {
+                                    formatRupiah(item.harga * item.qty).split(
+                                      ",",
+                                    )[0]
+                                  }
+                                </span>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <FormInput
+                  label="Pengirim/Instansi"
+                  name="pengirim_instansi"
+                  value={form.pengirim_instansi}
+                  onChange={handleChange}
+                  placeholder="Isi jika ada surat pengantar instansi"
+                />
+
+                {/* PANEL GENERATE NOMOR SAMPEL TERPUSAT */}
+                <Card className="shadow-sm border-slate-200 mt-2">
+                  <CardContent className="p-5 space-y-4">
+                    <label className="text-sm font-bold text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-2">
+                      <Settings2 size={16} className="text-[#07b8a3]" />
+                      Konfigurasi Nomor Sampel
+                    </label>
+
+                    <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 shadow-sm">
+                      <p className="text-[10px] text-amber-700 font-bold uppercase mb-1 tracking-wide">
+                        Riwayat Nomor Terakhir:
+                      </p>
+                      <p className="text-xs font-mono font-medium wrap-break-word leading-tight flex flex-wrap text-slate-700">
+                        {renderHighlightedSequence(lastSampleString)}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-semibold text-slate-600">
+                        Start Nomor Urut Baru
+                      </label>
+                      <Input
+                        type="text"
+                        inputMode="numeric"
+                        className="font-bold focus-visible:ring-[#07b8a3] h-10"
+                        value={baseSequence}
+                        onChange={(e) =>
+                          setBaseSequence(e.target.value.replace(/\D/g, ""))
+                        }
+                        placeholder="Ubah angka urutan jika perlu..."
+                      />
+                    </div>
+
+                    {requiredInstallations.length === 0 ? (
+                      <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-500 text-center italic">
+                        Pilih item pemeriksaan untuk melihat preview nomor
+                      </div>
+                    ) : (
+                      <div className="space-y-2 mt-2">
+                        <p className="text-[11px] font-medium text-slate-500">
+                          Preview {requiredInstallations.length} Tabung Fisik:
+                        </p>
+
+                        <div className="flex flex-wrap gap-2">
+                          {requiredInstallations.map((kode) => {
+                            const startNum = parseInt(baseSequence, 10) || 1;
+                            return (
+                              <div
+                                key={kode}
+                                className="bg-teal-50 border border-teal-200 text-teal-800 px-3 py-1.5 rounded-md text-xs font-bold font-mono shadow-sm"
+                              >
+                                {kode}{" "}
+                                <span className="text-[#07b8a3]">
+                                  {startNum}
+                                </span>{" "}
+                                {new Date().getMonth() + 1}{" "}
+                                {new Date().getFullYear()}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {form.no_sampel_lab && (
+                      <div className="flex flex-col pt-2 border-t border-slate-100">
+                        <span
+                          className={`text-xs font-medium flex items-center gap-1.5 ${
+                            isSampleIdAvailable
+                              ? "text-emerald-600"
+                              : "text-red-600"
+                          }`}
+                        >
+                          {checkingSampleId ? (
+                            <>
+                              <Loader2 size={12} className="animate-spin" />
+                              Memeriksa ketersediaan DB...
+                            </>
+                          ) : (
+                            sampleIdMessage
+                          )}
+                        </span>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </div>
+
+          <hr className="border-slate-100" />
+
+          <div>
+            <h3 className="text-base font-bold text-slate-600 mb-4 flex items-center gap-2">
+              <ClipboardList size={18} className="text-[#07b8a3]" /> Keterangan
+              Tambahan
+            </h3>
             <div className="lg:col-span-3">
               <FormTextarea
-                label="Alamat Lengkap"
-                name="alamat"
-                value={form.alamat}
+                label="Catatan Tambahan Medis / Lab"
+                name="catatan_tambahan"
+                value={form.catatan_tambahan}
                 onChange={handleChange}
-                placeholder="Jalan, Desa, Kecamatan..."
+                placeholder="Tulis instruksi khusus atau kondisi pasien saat pendaftaran..."
               />
             </div>
           </div>
-        </div>
 
-        <hr className="border-gray-100" />
-
-        {/* SECTION 2: DATA PEMERIKSAAN */}
-        <div>
-          <h3 className="text-base font-bold text-cyan-700 mb-4 flex items-center gap-2">
-            <FlaskConical size={18} /> Pilih Pemeriksaan
-          </h3>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2">
-              <ExaminationSelector
-                masterData={masterPemeriksaan}
-                selectedItems={selectedItems}
-                onChange={setSelectedItems}
-              />
-            </div>
-
-            <div className="space-y-4">
-              <div className="bg-cyan-50 p-4 rounded-xl border border-cyan-100 flex flex-col h-auto">
-                <div>
-                  <p className="text-sm text-cyan-800 mb-1">
-                    Total Estimasi Biaya
-                  </p>
-                  <p className="text-2xl font-bold text-cyan-700">
-                    {formatRupiah(totalBiaya)}
-                  </p>
-                </div>
-
-                {selectedItems.length > 0 && (
-                  <div className="mt-4 pt-3 border-t border-cyan-200/50">
-                    <p className="text-[10px] uppercase font-bold text-cyan-800 mb-2">
-                      Item Terpilih:
-                    </p>
-                    <ul className="space-y-1 max-h-40 overflow-y-auto custom-scrollbar pr-1">
-                      {selectedItems.map((item) => (
-                        <li
-                          key={item.id}
-                          className="text-xs text-cyan-900 flex justify-between border-b border-cyan-100 pb-1 last:border-0 items-center"
-                        >
-                          <span
-                            className="truncate w-1/2"
-                            title={item.nama_pemeriksaan}
-                          >
-                            {item.nama_pemeriksaan}
-                          </span>
-                          <div className="flex gap-2">
-                            <span className="font-bold text-xs bg-white px-1.5 rounded border border-cyan-200 text-cyan-700">
-                              x{item.qty}
-                            </span>
-                            <span className="font-mono text-cyan-700">
-                              {
-                                formatRupiah(item.harga * item.qty).split(
-                                  ",",
-                                )[0]
-                              }
-                            </span>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-
-              <FormInput
-                label="Pengirim/Instansi"
-                name="pengirim_instansi"
-                value={form.pengirim_instansi}
-                onChange={handleChange}
-                placeholder="Jika ada"
-              />
-
-              {/* PANEL GENERATE NOMOR SAMPEL TERPUSAT */}
-              <div className="space-y-3 bg-white p-4 border border-gray-200 rounded-xl shadow-sm">
-                <label className="text-sm font-bold text-gray-800 flex items-center gap-2 border-b border-gray-100 pb-2">
-                  <Settings2 size={16} className="text-cyan-600" />
-                  Konfigurasi Nomor Sampel
-                </label>
-
-                <div className="bg-yellow-50/80 border border-yellow-200 rounded-lg p-2.5 mb-2 shadow-sm">
-                  <p className="text-[10px] text-yellow-700 font-bold uppercase mb-0.5">
-                    Riwayat Nomor Terakhir Database:
-                  </p>
-                  <p className="text-xs font-mono font-medium wrap-break-word leading-tight items-center flex flex-wrap">
-                    {renderHighlightedSequence(lastSampleString)}
-                  </p>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold text-gray-600">
-                    Start Nomor Urut Baru (Bisa diubah manual)
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-200 outline-none text-sm font-bold"
-                    value={baseSequence}
-                    onChange={(e) =>
-                      setBaseSequence(e.target.value.replace(/\D/g, ""))
-                    }
-                    placeholder="Masukkan Angka..."
-                  />
-                </div>
-
-                {requiredInstallations.length === 0 ? (
-                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 text-xs text-gray-500 text-center italic">
-                    Pilih item pemeriksaan di sebelah kiri untuk melihat preview
-                    nomor
-                  </div>
-                ) : (
-                  <div className="space-y-2 mt-2">
-                    <p className="text-[11px] font-medium text-gray-500">
-                      Preview {requiredInstallations.length} Tabung/Sampel Fisik
-                      (Otomatis):
-                    </p>
-
-                    <div className="flex flex-wrap gap-2">
-                      {requiredInstallations.map((kode) => {
-                        const startNum = parseInt(baseSequence, 10) || 1;
-                        return (
-                          <div
-                            key={kode}
-                            className="bg-cyan-50 border border-cyan-200 text-cyan-800 px-3 py-1.5 rounded-md text-xs font-bold font-mono shadow-sm"
-                          >
-                            {kode}{" "}
-                            <span className="text-cyan-600">{startNum}</span>{" "}
-                            {new Date().getMonth() + 1}{" "}
-                            {new Date().getFullYear()}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {form.no_sampel_lab && (
-                  <div className="flex flex-col mt-2 pt-2 border-t border-gray-100">
-                    <span
-                      className={`text-xs font-medium flex items-center gap-1 ${
-                        isSampleIdAvailable ? "text-green-600" : "text-red-600"
-                      }`}
-                    >
-                      {checkingSampleId
-                        ? "Memeriksa ketersediaan DB..."
-                        : sampleIdMessage}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
+          <div className="flex justify-end items-center gap-4 pt-6 border-t border-slate-100">
+            <Button
+              type="submit"
+              disabled={loading}
+              className="bg-[#07b8a3] hover:bg-[#058172] text-white px-8 h-12 rounded-xl font-bold text-sm shadow-md transition-all w-full md:w-auto"
+            >
+              {loading ? (
+                <>
+                  <Loader2 size={18} className="animate-spin mr-2" /> Menyimpan
+                  Data...
+                </>
+              ) : (
+                <>
+                  <Save size={18} className="mr-2" /> Simpan Registrasi Final
+                </>
+              )}
+            </Button>
           </div>
-        </div>
-
-        <hr className="border-gray-100" />
-
-        <div>
-          <h3 className="text-base font-bold text-gray-500 mb-4 flex items-center gap-2">
-            <FileSpreadsheet size={18} /> Keterangan Tambahan
-          </h3>
-          <div className="lg:col-span-3">
-            <FormTextarea
-              label="Catatan Tambahan"
-              name="catatan_tambahan"
-              value={form.catatan_tambahan}
-              onChange={handleChange}
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-4 pt-4 border-t border-gray-100">
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex items-center gap-2 px-6 py-3 bg-linear-to-r from-cyan-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg shadow-cyan-200 hover:shadow-cyan-300 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? (
-              <>
-                <Loader2 size={18} className="animate-spin" /> Menyimpan...
-              </>
-            ) : (
-              <>
-                <Save size={18} /> Simpan Registrasi
-              </>
-            )}
-          </button>
-        </div>
-      </form>
-    </div>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

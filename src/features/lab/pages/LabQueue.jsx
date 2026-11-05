@@ -1,4 +1,3 @@
-// src/features/lab/pages/LabQueuePage.jsx
 import React, { useState, useEffect, useMemo } from "react";
 import { toast } from "react-toastify";
 import {
@@ -8,7 +7,6 @@ import {
   PlayCircle,
   Package,
   FileEdit,
-  AlertCircle,
   Search,
   RefreshCw,
   ArrowUpDown,
@@ -16,9 +14,6 @@ import {
   ChevronRight,
   ChevronDown,
   Eye,
-  Droplets,
-  Bug,
-  Beef,
   Microscope,
   Building2,
   CheckSquare,
@@ -37,14 +32,54 @@ import {
 } from "../service/labService";
 
 export default function LabQueue({ onRefreshStats }) {
-  const { user } = useAuth();
+  const { user, hasRole, isReadOnly: isReadOnlyManager } = useAuth();
 
+  // 1. Ambil array role asli user tanpa bergantung pada aliasing Context
+  const rawRoles = useMemo(() => {
+    if (!user) return [];
+    return Array.isArray(user.roles)
+      ? user.roles
+      : user.role
+        ? [user.role]
+        : [];
+  }, [user]);
+
+  // 2. Deteksi Sub-Role Eksplisit
+  const isPureInput =
+    rawRoles.includes("lab_input") &&
+    !rawRoles.includes("admin") &&
+    !rawRoles.includes("lab_verifikator") &&
+    !rawRoles.includes("lab");
+
+  const isPureVerifikator =
+    rawRoles.includes("lab_verifikator") &&
+    !rawRoles.includes("admin") &&
+    !rawRoles.includes("lab_input") &&
+    !rawRoles.includes("lab");
+
+  // 3. Hanya user dengan role 'lab' utama, 'admin', atau 'kepala_labkesmas' yang boleh Switch Mode
+  const canSwitchMode =
+    rawRoles.some((r) => ["lab", "admin", "kepala_labkesmas"].includes(r)) &&
+    !isPureInput &&
+    !isPureVerifikator;
+
+  // Mode Operasional Lab
   const [labMode, setLabMode] = useState(
     () => localStorage.getItem("preferredLabMode") || "input",
   );
 
-  // Default selalu ke "waiting" (Antrian Uji) saat pertama kali masuk halaman
   const [activeTab, setActiveTab] = useState("waiting");
+
+  // Penyesuaian Mode & Tab Default Berdasarkan Sub-Role Spesifik
+  useEffect(() => {
+    if (isPureInput) {
+      setLabMode("input");
+      if (activeTab === "verify") setActiveTab("waiting");
+    } else if (isPureVerifikator) {
+      setLabMode("verifikator");
+      setActiveTab("verify");
+    }
+  }, [isPureInput, isPureVerifikator, activeTab]);
 
   useEffect(() => {
     localStorage.setItem("preferredLabMode", labMode);
@@ -66,11 +101,18 @@ export default function LabQueue({ onRefreshStats }) {
   const [previewData, setPreviewData] = useState(null);
   const [processingVerify, setProcessingVerify] = useState(false);
 
+  // Kunci Filter Instalasi jika user adalah Petugas Lab Spesifik
   useEffect(() => {
-    if (user?.role === "lab" && user?.instalasi_id)
+    const isRestrictedLab =
+      hasRole("lab", "lab_input", "lab_verifikator") &&
+      !hasRole("admin", "kepala_labkesmas");
+
+    if (isRestrictedLab && user?.instalasi_id) {
       setSelectedInstalasi(user.instalasi_id);
-    else setSelectedInstalasi("ALL");
-  }, [user]);
+    } else {
+      setSelectedInstalasi("ALL");
+    }
+  }, [user, hasRole]);
 
   const fetchQueue = async () => {
     setLoading(true);
@@ -95,10 +137,15 @@ export default function LabQueue({ onRefreshStats }) {
   }, [activeTab, searchQuery, selectedInstalasi]);
 
   const handleStartProcess = async (id, noSampel) => {
-    if (user?.role === "lab" && labMode !== "input") {
-      toast.warn("Akses Ditolak: Silakan beralih ke Mode Input / Analis.", {
-        icon: <Lock className="text-amber-500" />,
-      });
+    if (isReadOnlyManager) return;
+
+    if (isPureVerifikator || (canSwitchMode && labMode !== "input")) {
+      toast.warn(
+        "Akses Ditolak: Fitur ini khusus untuk Petugas Input / Analis.",
+        {
+          icon: <Lock className="text-amber-500" />,
+        },
+      );
       return;
     }
     try {
@@ -112,22 +159,46 @@ export default function LabQueue({ onRefreshStats }) {
   };
 
   const handleOpenInput = (item) => {
-    if (user?.role === "lab" && labMode !== "input") {
-      toast.warn("Akses Ditolak: Silakan beralih ke Mode Input / Analis.", {
-        icon: <Lock className="text-amber-500" />,
-      });
+    if (isReadOnlyManager) return;
+
+    if (isPureVerifikator || (canSwitchMode && labMode !== "input")) {
+      toast.warn(
+        "Akses Ditolak: Fitur ini khusus untuk Petugas Input / Analis.",
+        {
+          icon: <Lock className="text-amber-500" />,
+        },
+      );
       return;
     }
     setSelectedSample(item);
   };
 
   const handleOpenPreview = async (id) => {
-    if (user?.role === "lab" && labMode !== "verifikator") {
-      toast.warn("Akses Ditolak: Silakan beralih ke Mode Verifikator.", {
-        icon: <Lock className="text-amber-500" />,
-      });
+    // 🔒 Proteksi Ketat: Tolak mutlak jika user ber-role murni lab_input
+    if (isPureInput) {
+      toast.warn(
+        "Akses Ditolak: Role Anda (Petugas Input) tidak memiliki hak akses verifikasi.",
+        {
+          icon: <Lock className="text-amber-500" />,
+        },
+      );
       return;
     }
+
+    if (
+      canSwitchMode &&
+      labMode !== "verifikator" &&
+      !rawRoles.includes("admin")
+    ) {
+      toast.warn(
+        "Akses Ditolak: Pindahkan mode kerja ke 'Otoritas Verifikator' terlebih dahulu.",
+        {
+          icon: <Lock className="text-amber-500" />,
+        },
+      );
+      return;
+    }
+
     const toastId = toast.loading("Memuat data verifikasi...");
     try {
       const data = await getVerificationData(id);
@@ -144,7 +215,7 @@ export default function LabQueue({ onRefreshStats }) {
   };
 
   const handleVerify = async () => {
-    if (!previewData) return;
+    if (!previewData || isReadOnlyManager || isPureInput) return;
     setProcessingVerify(true);
     try {
       const res = await verifyRegistration(previewData.id);
@@ -174,7 +245,6 @@ export default function LabQueue({ onRefreshStats }) {
     return Array.from(instIds);
   };
 
-  // Perhitungan jumlah badge antrian
   const getCounts = (status) => {
     if (!Array.isArray(queue)) return 0;
     return queue.filter((item) => {
@@ -216,94 +286,14 @@ export default function LabQueue({ onRefreshStats }) {
 
     return (
       <div className="flex flex-wrap gap-1 mb-1">
-        {Array.from(detectedInstalasi).map((inst) => {
-          if (
-            [
-              "HEMATOLOGI",
-              "KIMIA KLINIK",
-              "IMUNOLOGI",
-              "SEROLOGI",
-              "KLINIK",
-            ].some((c) => inst.includes(c))
-          )
-            return (
-              <span
-                key={inst}
-                className="bg-red-100 text-red-700 text-[10px] px-2 py-0.5 rounded-md font-bold border border-red-200 flex items-center gap-1"
-              >
-                <Droplets size={10} /> {inst}
-              </span>
-            );
-          if (inst.includes("URIN"))
-            return (
-              <span
-                key={inst}
-                className="bg-yellow-100 text-yellow-700 text-[10px] px-2 py-0.5 rounded-md font-bold border border-yellow-200 flex items-center gap-1"
-              >
-                <FlaskConical size={10} /> {inst}
-              </span>
-            );
-          if (
-            ["VEKTOR", "PARASITOLOGI", "ENTOMOLOGI"].some((c) =>
-              inst.includes(c),
-            )
-          )
-            return (
-              <span
-                key={inst}
-                className="bg-orange-100 text-orange-700 text-[10px] px-2 py-0.5 rounded-md font-bold border border-orange-200 flex items-center gap-1"
-              >
-                <Bug size={10} /> {inst}
-              </span>
-            );
-          if (
-            ["LINGKUNGAN", "AIR", "FISIKA", "LIMBAH"].some((c) =>
-              inst.includes(c),
-            )
-          )
-            return (
-              <span
-                key={inst}
-                className="bg-blue-100 text-blue-700 text-[10px] px-2 py-0.5 rounded-md font-bold border border-blue-200 flex items-center gap-1"
-              >
-                <Droplets size={10} /> {inst}
-              </span>
-            );
-          if (
-            ["MAKANAN", "MINUMAN", "TOKSIKOLOGI", "KIMIA MAKANAN"].some((c) =>
-              inst.includes(c),
-            )
-          )
-            return (
-              <span
-                key={inst}
-                className="bg-emerald-100 text-emerald-700 text-[10px] px-2 py-0.5 rounded-md font-bold border border-emerald-200 flex items-center gap-1"
-              >
-                <Beef size={10} /> {inst}
-              </span>
-            );
-          if (
-            ["BIOMOLEKULER", "PCR", "MIKROBIOLOGI", "BAKTERIOLOGI"].some((c) =>
-              inst.includes(c),
-            )
-          )
-            return (
-              <span
-                key={inst}
-                className="bg-purple-100 text-purple-700 text-[10px] px-2 py-0.5 rounded-md font-bold border border-purple-200 flex items-center gap-1"
-              >
-                <Microscope size={10} /> {inst}
-              </span>
-            );
-          return (
-            <span
-              key={inst}
-              className="bg-gray-100 text-gray-600 text-[10px] px-2 py-0.5 rounded-md font-bold border border-gray-200 flex items-center gap-1"
-            >
-              <FlaskConical size={10} /> {inst}
-            </span>
-          );
-        })}
+        {Array.from(detectedInstalasi).map((inst) => (
+          <span
+            key={inst}
+            className="bg-gray-100 text-gray-600 text-[10px] px-2 py-0.5 rounded-md font-bold border border-gray-200 flex items-center gap-1"
+          >
+            <FlaskConical size={10} /> {inst}
+          </span>
+        ))}
       </div>
     );
   };
@@ -356,7 +346,8 @@ export default function LabQueue({ onRefreshStats }) {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 animate-fade-in p-2 md:p-0">
-      {user?.role === "lab" && (
+      {/* SWITCH MODE BAR (Hanya Tampil Jika User Memiliki Akses Multi-Role / Full Lab) */}
+      {canSwitchMode && (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-2 flex flex-col md:flex-row items-center justify-between gap-4 mb-2">
           <div className="flex items-center gap-3 px-4">
             <ShieldCheck
@@ -415,7 +406,8 @@ export default function LabQueue({ onRefreshStats }) {
           </div>
           <div>
             <h2 className="text-xl font-bold text-gray-800 tracking-tight">
-              Ruang Laboratorium
+              Ruang Laboratorium {isPureInput && "(Petugas Input)"}{" "}
+              {isPureVerifikator && "(Verifikator)"}
             </h2>
             <p className="text-gray-500 text-sm font-medium">
               Manajemen uji sampel, input hasil, dan verifikasi lab.
@@ -468,95 +460,104 @@ export default function LabQueue({ onRefreshStats }) {
       </div>
 
       {/* INSTALASI FILTER BAR */}
-      {user?.role !== "lab" && instalasiList && instalasiList.length > 0 && (
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 custom-scrollbar -mt-2">
-          <button
-            onClick={() => setSelectedInstalasi("ALL")}
-            className={`whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold transition-all border flex items-center gap-2 ${
-              selectedInstalasi === "ALL"
-                ? "bg-cyan-600 border-cyan-600 text-white shadow-md"
-                : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
-            }`}
-          >
-            <Building2 size={16} /> SEMUA INSTALASI
-          </button>
-          {instalasiList.map((inst) => (
+      {(!hasRole("lab", "lab_input", "lab_verifikator") ||
+        hasRole("admin", "kepala_labkesmas")) &&
+        instalasiList &&
+        instalasiList.length > 0 && (
+          <div className="flex items-center gap-2 overflow-x-auto pb-2 custom-scrollbar -mt-2">
             <button
-              key={inst.id}
-              onClick={() => setSelectedInstalasi(inst.id)}
-              className={`whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold transition-all border ${
-                selectedInstalasi === inst.id
+              onClick={() => setSelectedInstalasi("ALL")}
+              className={`whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold transition-all border flex items-center gap-2 ${
+                selectedInstalasi === "ALL"
                   ? "bg-cyan-600 border-cyan-600 text-white shadow-md"
                   : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
               }`}
             >
-              {inst.nama_instalasi.toUpperCase()}
+              <Building2 size={16} /> SEMUA INSTALASI
             </button>
-          ))}
-        </div>
-      )}
+            {instalasiList.map((inst) => (
+              <button
+                key={inst.id}
+                onClick={() => setSelectedInstalasi(inst.id)}
+                className={`whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold transition-all border ${
+                  selectedInstalasi === inst.id
+                    ? "bg-cyan-600 border-cyan-600 text-white shadow-md"
+                    : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
+                }`}
+              >
+                {inst.nama_instalasi.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        )}
 
-      {/* TABS DENGAN BADGE ANGKA */}
+      {/* TABS DENGAN FILTER SESUAI SUB-ROLE */}
       <div className="flex bg-gray-100 p-1 rounded-xl w-fit flex-wrap">
-        <button
-          onClick={() => setActiveTab("waiting")}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all ${
-            activeTab === "waiting"
-              ? "bg-white text-cyan-700 shadow-sm"
-              : "text-gray-500 hover:text-gray-700"
-          }`}
-        >
-          <Package size={16} /> Antrian Uji
-          <span
-            className={`ml-1 px-2 py-0.5 rounded-md text-[10px] font-bold ${
-              activeTab === "waiting"
-                ? "bg-cyan-100 text-cyan-700"
-                : "bg-gray-200 text-gray-600"
-            }`}
-          >
-            {getCounts("diterima_lab")}
-          </span>
-        </button>
+        {!isPureVerifikator && (
+          <>
+            <button
+              onClick={() => setActiveTab("waiting")}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all ${
+                activeTab === "waiting"
+                  ? "bg-white text-cyan-700 shadow-sm"
+                  : "text-gray-500 hover:text-gray-700"
+              }`}
+            >
+              <Package size={16} /> Antrian Uji
+              <span
+                className={`ml-1 px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                  activeTab === "waiting"
+                    ? "bg-cyan-100 text-cyan-700"
+                    : "bg-gray-200 text-gray-600"
+                }`}
+              >
+                {getCounts("diterima_lab")}
+              </span>
+            </button>
 
-        <button
-          onClick={() => setActiveTab("process")}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all ${
-            activeTab === "process"
-              ? "bg-white text-yellow-700 shadow-sm"
-              : "text-gray-500 hover:text-gray-700"
-          }`}
-        >
-          <FlaskConical size={16} /> Sedang Diuji
-          <span
-            className={`ml-1 px-2 py-0.5 rounded-md text-[10px] font-bold ${
-              activeTab === "process"
-                ? "bg-yellow-100 text-yellow-700"
-                : "bg-gray-200 text-gray-600"
-            }`}
-          >
-            {getCounts("proses_lab")}
-          </span>
-        </button>
+            <button
+              onClick={() => setActiveTab("process")}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all ${
+                activeTab === "process"
+                  ? "bg-white text-yellow-700 shadow-sm"
+                  : "text-gray-500 hover:text-gray-700"
+              }`}
+            >
+              <FlaskConical size={16} /> Sedang Diuji
+              <span
+                className={`ml-1 px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                  activeTab === "process"
+                    ? "bg-yellow-100 text-yellow-700"
+                    : "bg-gray-200 text-gray-600"
+                }`}
+              >
+                {getCounts("proses_lab")}
+              </span>
+            </button>
+          </>
+        )}
 
-        <button
-          onClick={() => setActiveTab("verify")}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all ${
-            activeTab === "verify"
-              ? "bg-white text-emerald-700 shadow-sm"
-              : "text-gray-500 hover:text-gray-700"
-          }`}
-        >
-          <CheckSquare size={16} /> Menunggu Verifikasi
-          <span
-            className={`ml-1 px-2 py-0.5 rounded-md text-[10px] font-bold ${
+        {!isPureInput && (
+          <button
+            onClick={() => setActiveTab("verify")}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all ${
               activeTab === "verify"
-                ? "bg-emerald-100 text-emerald-700"
-                : "bg-gray-200 text-gray-600"
+                ? "bg-white text-emerald-700 shadow-sm"
+                : "text-gray-500 hover:text-gray-700"
             }`}
           >
-            {getCounts("menunggu_verifikasi")}
-          </span>
-        </button>
+            <CheckSquare size={16} /> Menunggu Verifikasi
+            <span
+              className={`ml-1 px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                activeTab === "verify"
+                  ? "bg-emerald-100 text-emerald-700"
+                  : "bg-gray-200 text-gray-600"
+              }`}
+            >
+              {getCounts("menunggu_verifikasi")}
+            </span>
+          </button>
+        )}
       </div>
 
       {/* MAIN TABLE */}
@@ -633,27 +634,44 @@ export default function LabQueue({ onRefreshStats }) {
                     </td>
                     <td className="px-6 py-4 text-center align-top">
                       {activeTab === "waiting" ? (
-                        <button
-                          onClick={() =>
-                            handleStartProcess(item.id, item.no_sampel_lab)
-                          }
-                          className="bg-orange-500 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-orange-600 transition-all flex items-center gap-2 mx-auto"
-                        >
-                          <PlayCircle size={16} /> Mulai Analisis
-                        </button>
+                        !isReadOnlyManager ? (
+                          <button
+                            onClick={() =>
+                              handleStartProcess(item.id, item.no_sampel_lab)
+                            }
+                            className="bg-orange-500 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-orange-600 transition-all flex items-center gap-2 mx-auto"
+                          >
+                            <PlayCircle size={16} /> Mulai Analisis
+                          </button>
+                        ) : (
+                          <span className="text-xs text-gray-400 italic">
+                            Menunggu Analisis
+                          </span>
+                        )
                       ) : activeTab === "process" ? (
-                        <button
-                          onClick={() => handleOpenInput(item)}
-                          className="bg-cyan-600 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-cyan-700 transition-all flex items-center gap-2 mx-auto"
-                        >
-                          <FileEdit size={16} /> Input Hasil
-                        </button>
+                        !isReadOnlyManager ? (
+                          <button
+                            onClick={() => handleOpenInput(item)}
+                            className="bg-cyan-600 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-cyan-700 transition-all flex items-center gap-2 mx-auto"
+                          >
+                            <FileEdit size={16} /> Input Hasil
+                          </button>
+                        ) : (
+                          <span className="text-xs text-gray-400 italic">
+                            Sedang Diuji
+                          </span>
+                        )
                       ) : (
                         <button
                           onClick={() => handleOpenPreview(item.id)}
                           className="bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-emerald-700 transition-all flex items-center gap-2 mx-auto"
                         >
-                          <CheckSquare size={16} /> Verifikasi
+                          {isReadOnlyManager ? (
+                            <Eye size={16} />
+                          ) : (
+                            <CheckSquare size={16} />
+                          )}
+                          {isReadOnlyManager ? " Lihat Detail" : " Verifikasi"}
                         </button>
                       )}
                     </td>
@@ -696,7 +714,7 @@ export default function LabQueue({ onRefreshStats }) {
       </div>
 
       {/* MODAL INPUT HASIL */}
-      {selectedSample && (
+      {selectedSample && !isReadOnlyManager && (
         <ResultInputModal
           registrationId={selectedSample.id}
           noSampel={selectedSample.no_sampel_lab}
@@ -717,6 +735,7 @@ export default function LabQueue({ onRefreshStats }) {
           onClose={() => setPreviewData(null)}
           onVerify={handleVerify}
           processingVerify={processingVerify}
+          isReadOnly={isReadOnlyManager}
         />
       )}
     </div>

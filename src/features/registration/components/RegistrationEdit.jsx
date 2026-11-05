@@ -21,7 +21,7 @@ import {
   FlaskConical,
 } from "lucide-react";
 
-// --- Reusable Components ---
+// --- Reusable Components (FormInput, FormSelect, FormTextarea, ExaminationSelector) tetap sama ---
 const FormInput = ({
   label,
   icon: Icon,
@@ -75,7 +75,6 @@ const FormTextarea = ({ label, icon: Icon, ...props }) => (
   </div>
 );
 
-// --- EXAMINATION SELECTOR ---
 const ExaminationSelector = ({ selectedItems, onChange, masterData }) => {
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -250,24 +249,25 @@ export default function RegistrationEdit() {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+
+  // ✅ PANGGIL 'hasRole' DAN 'isReadOnly' LANGSUNG DARI CONTEXT
+  const { user, hasRole, isReadOnly: isReadOnlyManager } = useAuth();
+
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
 
-  // State Master Data
   const [isRestrictedMode, setIsRestrictedMode] = useState(false);
   const [masterPemeriksaan, setMasterPemeriksaan] = useState([]);
   const [selectedItems, setSelectedItems] = useState([]);
   const [totalBiaya, setTotalBiaya] = useState(0);
 
-  // State Nomor Sampel
   const [baseSequence, setBaseSequence] = useState("");
   const [lastSampleString, setLastSampleString] = useState("");
   const [isSampleIdAvailable, setIsSampleIdAvailable] = useState(true);
   const [checkingSampleId, setCheckingSampleId] = useState(false);
   const [sampleIdMessage, setSampleIdMessage] = useState("");
 
-  // --- STATE FORM UTAMA ---
   const [form, setForm] = useState({
     dokter: "",
     alamat_dokter: "",
@@ -291,7 +291,6 @@ export default function RegistrationEdit() {
     catatan_tambahan: "",
   });
 
-  // Load Master Data & Detail Registrasi
   useEffect(() => {
     const initData = async () => {
       setLoading(true);
@@ -391,9 +390,8 @@ export default function RegistrationEdit() {
       }
     };
     initData();
-  }, [id, navigate]);
+  }, [id, navigate, location.state]);
 
-  // Kalkulasi Biaya
   useEffect(() => {
     if (form.status_pembayaran === "gratis") {
       setTotalBiaya(0);
@@ -406,7 +404,6 @@ export default function RegistrationEdit() {
     }
   }, [selectedItems, form.status_pembayaran]);
 
-  // --- LOGIC PENOMORAN OTOMATIS BERDASARKAN BASE SEQUENCE ---
   const requiredInstallations = useMemo(() => {
     const codes = selectedItems
       .map((item) => item.kode_sampel || "UMUM")
@@ -433,7 +430,6 @@ export default function RegistrationEdit() {
     }
   }, [baseSequence, requiredInstallations]);
 
-  // --- CEK KETERSEDIAAN NOMOR SAMPEL (EXCLUDE CURRENT ID) ---
   useEffect(() => {
     const checkSampleId = async () => {
       const sampleId = form.no_sampel_lab?.trim();
@@ -476,11 +472,13 @@ export default function RegistrationEdit() {
   }, [form.no_sampel_lab, id]);
 
   const handleChange = (e) => {
+    if (isReadOnlyManager) return;
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleAsalSampelChange = (e) => {
+    if (isReadOnlyManager) return;
     const val = e.target.value;
     setForm((prev) => ({
       ...prev,
@@ -490,7 +488,6 @@ export default function RegistrationEdit() {
     }));
   };
 
-  // Auto Calculate Age
   useEffect(() => {
     if (form.tgl_lahir) {
       const today = new Date();
@@ -506,6 +503,8 @@ export default function RegistrationEdit() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (isReadOnlyManager) return;
 
     if (!isSampleIdAvailable) {
       toast.error(
@@ -546,7 +545,6 @@ export default function RegistrationEdit() {
       items: selectedItems.map((item) => ({ id: item.id, qty: item.qty })),
     };
 
-    // Hanya kirim array items jika sedang TIDAK dalam mode terkunci
     if (!isRestrictedMode) {
       payload.items = selectedItems.map((item) => ({
         id: item.id,
@@ -651,7 +649,7 @@ export default function RegistrationEdit() {
           </button>
           <div className="text-right">
             <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">
-              Mode Edit
+              Mode Edit {isReadOnlyManager && "(Read-Only)"}
             </p>
             <h1 className="text-xl font-bold text-gray-800">
               Ubah Data Registrasi
@@ -660,7 +658,6 @@ export default function RegistrationEdit() {
         </div>
 
         <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-          {/* HEADER (Disinkronkan dengan RegistrationForm) */}
           <div className="flex flex-col md:flex-row md:items-start justify-between mb-8 border-b border-gray-100 pb-4 gap-4">
             <div>
               <p className="text-xs font-bold text-cyan-700 uppercase">
@@ -676,6 +673,7 @@ export default function RegistrationEdit() {
                 label="Asal Sampel"
                 name="asal_sampel"
                 value={form.asal_sampel}
+                disabled={isReadOnlyManager}
                 onChange={handleAsalSampelChange}
               >
                 <option value="Mandiri">Mandiri (Umum)</option>
@@ -687,6 +685,7 @@ export default function RegistrationEdit() {
                   label="Status Pembayaran"
                   name="status_pembayaran"
                   value={form.status_pembayaran}
+                  disabled={isReadOnlyManager}
                   onChange={handleChange}
                 >
                   <option value="berbayar">Berbayar</option>
@@ -706,7 +705,6 @@ export default function RegistrationEdit() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-8">
-            {/* SECTION 1: IDENTITAS PASIEN */}
             <div>
               <h3 className="text-base font-bold text-cyan-700 mb-4 flex items-center gap-2">
                 <User size={18} /> Identitas Pasien
@@ -716,6 +714,7 @@ export default function RegistrationEdit() {
                   label="NIK"
                   name="nik"
                   value={form.nik}
+                  disabled={isReadOnlyManager}
                   type="text"
                   inputMode="numeric"
                   onChange={(e) => {
@@ -733,6 +732,7 @@ export default function RegistrationEdit() {
                   label="No. Rekam Medik (RM)"
                   name="no_rekam_medik"
                   value={form.no_rekam_medik}
+                  disabled={isReadOnlyManager}
                   onChange={handleChange}
                   placeholder="Contoh: RM-12345"
                 />
@@ -740,6 +740,7 @@ export default function RegistrationEdit() {
                   label="Dokter"
                   name="dokter"
                   value={form.dokter}
+                  disabled={isReadOnlyManager}
                   onChange={handleChange}
                   placeholder="Nama Dokter (opsional)"
                 />
@@ -747,6 +748,7 @@ export default function RegistrationEdit() {
                   label="Alamat Dokter"
                   name="alamat_dokter"
                   value={form.alamat_dokter}
+                  disabled={isReadOnlyManager}
                   onChange={handleChange}
                   placeholder="Asal Klinik/RS Dokter (opsional)"
                 />
@@ -754,6 +756,7 @@ export default function RegistrationEdit() {
                   label="Nama Lengkap"
                   name="nama_pasien"
                   value={form.nama_pasien}
+                  disabled={isReadOnlyManager}
                   onChange={handleChange}
                   required
                   placeholder="Nama sesuai KTP"
@@ -764,6 +767,7 @@ export default function RegistrationEdit() {
                     type="date"
                     name="tgl_lahir"
                     value={form.tgl_lahir}
+                    disabled={isReadOnlyManager}
                     onChange={handleChange}
                   />
                   <FormInput
@@ -771,6 +775,7 @@ export default function RegistrationEdit() {
                     type="number"
                     name="umur"
                     value={form.umur}
+                    disabled={isReadOnlyManager}
                     onChange={handleChange}
                     placeholder="Otomatis"
                   />
@@ -779,6 +784,7 @@ export default function RegistrationEdit() {
                   label="Jenis Kelamin"
                   name="jenis_kelamin"
                   value={form.jenis_kelamin}
+                  disabled={isReadOnlyManager}
                   onChange={handleChange}
                 >
                   <option value="L">Laki-laki</option>
@@ -788,6 +794,7 @@ export default function RegistrationEdit() {
                   label="No. Kontak / HP"
                   name="no_kontak"
                   value={form.no_kontak}
+                  disabled={isReadOnlyManager}
                   onChange={handleChange}
                   placeholder="08..."
                 />
@@ -796,6 +803,7 @@ export default function RegistrationEdit() {
                     label="Alamat Lengkap"
                     name="alamat"
                     value={form.alamat}
+                    disabled={isReadOnlyManager}
                     onChange={handleChange}
                     placeholder="Jalan, Desa, Kecamatan..."
                   />
@@ -805,7 +813,6 @@ export default function RegistrationEdit() {
 
             <hr className="border-gray-100" />
 
-            {/* SECTION 2: DATA PEMERIKSAAN */}
             <div>
               <h3 className="text-base font-bold text-cyan-700 mb-4 flex items-center gap-2">
                 <FlaskConical size={18} /> Pilih Pemeriksaan
@@ -813,14 +820,14 @@ export default function RegistrationEdit() {
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2">
-                  {isRestrictedMode ? (
+                  {isRestrictedMode || isReadOnlyManager ? (
                     <div className="border border-gray-200 rounded-xl p-5 bg-gray-50/50 h-full">
                       <div className="mb-4 bg-blue-50 text-blue-700 p-3 rounded-lg text-xs font-medium border border-blue-100 flex items-start gap-2">
                         <AlertCircle size={16} className="shrink-0 mt-0.5" />
                         <p>
-                          Anda sedang berada di mode Manajemen Data Akhir.
-                          Penambahan atau pengurangan item uji sudah dikunci.
-                          Anda hanya bisa mengubah data identitas pasien.
+                          {isReadOnlyManager
+                            ? "Mode Read-Only Kepala Labkesmas: Penambahan atau pengurangan item uji dikunci."
+                            : "Mode Manajemen Data Akhir: Penambahan atau pengurangan item uji dikunci."}
                         </p>
                       </div>
                       <div className="space-y-2">
@@ -854,7 +861,6 @@ export default function RegistrationEdit() {
                 </div>
 
                 <div className="space-y-4">
-                  {/* PANEL ESTIMASI BIAYA */}
                   <div className="bg-cyan-50 p-4 rounded-xl border border-cyan-100 flex flex-col h-auto relative">
                     {totalBiaya === 0 &&
                       form.status_pembayaran === "gratis" && (
@@ -907,19 +913,20 @@ export default function RegistrationEdit() {
                     )}
                   </div>
 
-                  {/* INPUT PENGIRIM INSTANSI BERDIRI SENDIRI DI SINI */}
                   <FormInput
                     label="Pengirim/Instansi"
                     name="pengirim_instansi"
                     value={form.pengirim_instansi}
+                    disabled={isReadOnlyManager}
                     onChange={handleChange}
                     placeholder="Jika ada (Nama Dokter / RS / Klinik)"
                   />
 
-                  {/* PANEL GENERATE NOMOR SAMPEL TERPUSAT */}
                   <div
                     className={`space-y-3 bg-white p-4 border border-gray-200 rounded-xl shadow-sm ${
-                      isRestrictedMode ? "opacity-70 pointer-events-none" : ""
+                      isRestrictedMode || isReadOnlyManager
+                        ? "opacity-70 pointer-events-none"
+                        : ""
                     }`}
                   >
                     <label className="text-sm font-bold text-gray-800 flex items-center gap-2 border-b border-gray-100 pb-2">
@@ -927,7 +934,6 @@ export default function RegistrationEdit() {
                       Konfigurasi Nomor Sampel
                     </label>
 
-                    {/* INFO NOMOR TERAKHIR */}
                     <div className="bg-yellow-50/80 border border-yellow-200 rounded-lg p-2.5 mb-2 shadow-sm">
                       <p className="text-[10px] text-yellow-700 font-bold uppercase mb-0.5">
                         Riwayat Nomor Terakhir Database:
@@ -944,9 +950,9 @@ export default function RegistrationEdit() {
                       <input
                         type="text"
                         inputMode="numeric"
-                        disabled={isRestrictedMode}
+                        disabled={isRestrictedMode || isReadOnlyManager}
                         className={`w-full px-3 py-2 rounded-lg border border-gray-300 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-200 outline-none text-sm font-bold ${
-                          isRestrictedMode
+                          isRestrictedMode || isReadOnlyManager
                             ? "bg-gray-100 cursor-not-allowed text-gray-500"
                             : ""
                         }`}
@@ -970,7 +976,7 @@ export default function RegistrationEdit() {
                           Fisik (Otomatis):
                         </p>
                         <div className="flex flex-wrap gap-2">
-                          {requiredInstallations.map((kode, index) => {
+                          {requiredInstallations.map((kode) => {
                             const startNum = parseInt(baseSequence, 10) || 1;
                             return (
                               <div
@@ -990,7 +996,6 @@ export default function RegistrationEdit() {
                       </div>
                     )}
 
-                    {/* Pesan ketersediaan database */}
                     {form.no_sampel_lab && (
                       <div className="flex flex-col mt-2 pt-2 border-t border-gray-100">
                         <span
@@ -1013,7 +1018,6 @@ export default function RegistrationEdit() {
 
             <hr className="border-gray-100" />
 
-            {/* SECTION 3: KETERANGAN TAMBAHAN & ADMIN */}
             <div>
               <h3 className="text-base font-bold text-gray-500 mb-4 flex items-center gap-2">
                 <FileSpreadsheet size={18} /> Keterangan Tambahan & Admin
@@ -1024,6 +1028,7 @@ export default function RegistrationEdit() {
                   type="date"
                   name="tgl_daftar"
                   value={form.tgl_daftar}
+                  disabled={isReadOnlyManager}
                   onChange={handleChange}
                   icon={CalendarDays}
                 />
@@ -1032,6 +1037,7 @@ export default function RegistrationEdit() {
                   type="time"
                   name="waktu_daftar"
                   value={form.waktu_daftar}
+                  disabled={isReadOnlyManager}
                   onChange={handleChange}
                   icon={Clock}
                 />
@@ -1040,27 +1046,30 @@ export default function RegistrationEdit() {
                     label="Catatan Tambahan"
                     name="catatan_tambahan"
                     value={form.catatan_tambahan}
+                    disabled={isReadOnlyManager}
                     onChange={handleChange}
                   />
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-4 pt-4 border-t border-gray-100">
-              <button
-                type="submit"
-                disabled={saving || !isSampleIdAvailable}
-                className="flex items-center gap-2 px-6 py-3 bg-linear-to-r from-cyan-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg shadow-cyan-200 hover:shadow-cyan-300 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {saving ? (
-                  "Menyimpan..."
-                ) : (
-                  <>
-                    <Save size={18} /> Simpan Perubahan
-                  </>
-                )}
-              </button>
-            </div>
+            {!isReadOnlyManager && (
+              <div className="flex items-center gap-4 pt-4 border-t border-gray-100">
+                <button
+                  type="submit"
+                  disabled={saving || !isSampleIdAvailable}
+                  className="flex items-center gap-2 px-6 py-3 bg-linear-to-r from-cyan-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg shadow-cyan-200 hover:shadow-cyan-300 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {saving ? (
+                    "Menyimpan..."
+                  ) : (
+                    <>
+                      <Save size={18} /> Simpan Perubahan
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </form>
         </div>
       </div>

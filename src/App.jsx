@@ -1,4 +1,10 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+} from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -13,20 +19,39 @@ import PublicTrackingPage from "./pages/PublicTracking";
 import Login from "./features/auth/pages/login";
 import Dashboard from "./pages/Dashboard";
 
-// Import komponen & halaman dari folder fitur registrasi
 import RegistrationPage from "./features/registration/pages/RegistrationMainPage";
 import RegistrationEdit from "./features/registration/components/RegistrationEdit";
-
-// Import Logs Page
 import LogsPage from "./features/auditlogs/pages/LogsPage";
 
-const ProtectedRoute = ({ children, allowedRoles = [] }) => {
-  const { user, loading } = useAuth();
+// Import Konfigurasi Role Access
+import { ROLE_PAGE_ACCESS } from "./config/roleAccess";
 
-  if (loading) return <div>Loading...</div>;
+// ProtectedRoute yang Otomatis Membaca Akses dari Role User
+const ProtectedRoute = ({ children }) => {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) return <div className="p-4">Loading...</div>;
   if (!user) return <Navigate to="/login" replace />;
 
-  if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
+  const userRoles = user?.roles || (user?.role ? [user.role] : []);
+  const currentPath = location.pathname;
+
+  // Cek apakah user berhak mengakses path ini berdasarkan daftar role-nya
+  const hasAccess = userRoles.some((role) => {
+    const allowedPaths = ROLE_PAGE_ACCESS[role] || [];
+
+    // Jika role punya akses wildcard '*' (admin)
+    if (allowedPaths.includes("*")) return true;
+
+    return allowedPaths.some(
+      (allowedPath) =>
+        currentPath === allowedPath ||
+        currentPath.startsWith(`${allowedPath}/`),
+    );
+  });
+
+  if (!hasAccess) {
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -35,7 +60,7 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
 
 const PublicRoute = ({ children }) => {
   const { user, loading } = useAuth();
-  if (loading) return <div>Loading...</div>;
+  if (loading) return <div className="p-4">Loading...</div>;
   if (user) return <Navigate to="/dashboard" replace />;
   return children;
 };
@@ -45,13 +70,9 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
-          {/* Route Halaman Utama (Landing Page) */}
+          {/* Public Routes */}
           <Route path="/" element={<LandingPage />} />
-
-          {/* Route Public Tracking */}
           <Route path="/cek-status" element={<PublicTrackingPage />} />
-
-          {/* Route Login */}
           <Route
             path="/login"
             element={
@@ -61,7 +82,6 @@ function App() {
             }
           />
 
-          {/* Route Dashboard */}
           <Route
             path="/dashboard"
             element={
@@ -80,17 +100,15 @@ function App() {
             }
           />
 
-          {/* Route Master Pemeriksaan Laboratorium */}
           <Route
             path="/master/pemeriksaan"
             element={
-              <ProtectedRoute allowedRoles={["admin", "lab", "manajemen"]}>
+              <ProtectedRoute>
                 <MasterPemeriksaan />
               </ProtectedRoute>
             }
           />
 
-          {/* Route Utama Registrasi (List & Add) */}
           <Route
             path="/registrations"
             element={
@@ -100,23 +118,19 @@ function App() {
             }
           />
 
-          {/* Route Edit Registration */}
           <Route
             path="/registrations/edit/:id"
             element={
-              <ProtectedRoute
-                allowedRoles={["admin", "input", "lab", "manajemen"]}
-              >
+              <ProtectedRoute>
                 <RegistrationEdit />
               </ProtectedRoute>
             }
           />
 
-          {/* Route Logs */}
           <Route
             path="/logs"
             element={
-              <ProtectedRoute allowedRoles={["admin"]}>
+              <ProtectedRoute>
                 <LogsPage />
               </ProtectedRoute>
             }
@@ -126,10 +140,7 @@ function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
 
-        {/* Notifikasi dari React-Toastify (Untuk komponen lama) */}
         <ToastContainer position="top-right" autoClose={3000} />
-
-        {/* 2. TAMBAHKAN KOMPONEN TOASTER SHADCN DI SINI (Untuk komponen baru) */}
         <Toaster />
       </AuthProvider>
     </BrowserRouter>

@@ -1,5 +1,3 @@
-// src/components/registrations/RegistrationList.jsx
-
 import { useState, useMemo, useEffect } from "react";
 import {
   Eye,
@@ -29,7 +27,7 @@ export default function RegistrationList({
   onRefresh,
   isDashboard = false,
 }) {
-  const { user } = useAuth();
+  const { hasRole, isReadOnly: isReadOnlyManager } = useAuth();
   const navigate = useNavigate();
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -37,7 +35,6 @@ export default function RegistrationList({
   const [instalasiList, setInstalasiList] = useState([]);
   const [selectedInstalasiFilter, setSelectedInstalasiFilter] = useState("");
 
-  // --- AMBIL DATA MASTER INSTALASI ---
   useEffect(() => {
     const fetchInstalasi = async () => {
       try {
@@ -52,7 +49,6 @@ export default function RegistrationList({
     fetchInstalasi();
   }, []);
 
-  // --- PAGINATION STATE ---
   const [rowsLimit, setRowsLimit] = useState(isDashboard ? 5 : 25);
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -68,7 +64,6 @@ export default function RegistrationList({
     }).format(num || 0);
   };
 
-  // --- FORMAT TANGGAL ---
   const formatDateList = (dateString) => {
     if (!dateString) return "-";
     const date = new Date(dateString);
@@ -80,6 +75,7 @@ export default function RegistrationList({
   };
 
   const handleDelete = async (id, noReg) => {
+    if (isReadOnlyManager) return;
     if (!confirm(`Yakin ingin menghapus registrasi ${noReg}?`)) return;
     try {
       await api.delete(`/registrations/${id}`);
@@ -96,8 +92,8 @@ export default function RegistrationList({
     navigate(`/registrations/edit/${id}`);
   };
 
-  // Kirim lab sample rujukan
   const handleSendToLab = async (id, noReg) => {
+    if (isReadOnlyManager) return;
     if (!confirm(`Kirim registrasi rujukan ${noReg} langsung ke Laboratorium?`))
       return;
     try {
@@ -117,7 +113,6 @@ export default function RegistrationList({
     }
   };
 
-  // --- LOGIC: FILTERING & SORTING ---
   const processedData = useMemo(() => {
     if (!data) return [];
 
@@ -217,25 +212,24 @@ export default function RegistrationList({
 
   const totalPages = Math.ceil(processedData.length / rowsLimit) || 1;
 
-  // --- KOMPONEN BADGE STATUS PEMBAYARAN ---
-  const PaymentBadge = ({ statusPembayaran, noInvoice }) => {
+  const PaymentBadge = ({ statusPembayaran }) => {
     if (statusPembayaran === "gratis") {
       return (
-        <span className="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded text-[9px] font-bold border border-emerald-200">
+        <span className="bg-purple-100 text-purple-700 px-2 py-0.5 rounded text-[9px] font-bold border border-purple-200">
           GRATIS
         </span>
       );
     }
-    if (!noInvoice) {
+    if (statusPembayaran === "sudah_bayar") {
       return (
-        <span className="bg-rose-100 text-rose-700 px-2 py-0.5 rounded text-[9px] font-bold border border-rose-200 animate-pulse">
-          BELUM BAYAR
+        <span className="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded text-[9px] font-bold border border-emerald-200">
+          SUDAH BAYAR
         </span>
       );
     }
     return (
-      <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded text-[9px] font-bold border border-blue-200">
-        SUDAH BAYAR
+      <span className="bg-rose-100 text-rose-700 px-2 py-0.5 rounded text-[9px] font-bold border border-rose-200 animate-pulse">
+        BELUM BAYAR
       </span>
     );
   };
@@ -413,9 +407,10 @@ export default function RegistrationList({
                       key={item.id}
                       className="hover:bg-blue-50/30 transition-colors group"
                     >
+                      {/* Info Pasien */}
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-4">
-                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-100 to-cyan-100 flex items-center justify-center text-blue-600 font-bold text-xs border border-blue-100 shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-linear-to-br from-blue-100 to-cyan-100 flex items-center justify-center text-blue-600 font-bold text-xs border border-blue-100 shrink-0">
                             {getInitials(namaDisplay)}
                           </div>
                           <div>
@@ -434,6 +429,7 @@ export default function RegistrationList({
                         </div>
                       </td>
 
+                      {/* No Reg & Info */}
                       <td className="px-6 py-4">
                         <div className="flex flex-col items-start gap-1.5">
                           <span className="font-mono text-xs font-bold text-gray-700 bg-gray-100 px-2 py-0.5 rounded border border-gray-200">
@@ -445,7 +441,6 @@ export default function RegistrationList({
                               {noSampelDisplay}
                             </span>
                           </div>
-                          {/* === TAMBAHAN: INFO TANGGAL & KATEGORI === */}
                           <div className="flex flex-col gap-0.5 mt-0.5">
                             <div className="flex items-center gap-1 text-[10px] text-gray-500">
                               <CalendarDays
@@ -465,6 +460,7 @@ export default function RegistrationList({
                         </div>
                       </td>
 
+                      {/*  Pemeriksaan  */}
                       <td className="px-6 py-4">
                         <div
                           className="max-w-[180px] truncate font-medium text-gray-800 text-sm"
@@ -479,18 +475,20 @@ export default function RegistrationList({
                           </div>
                           <PaymentBadge
                             statusPembayaran={item.status_pembayaran}
-                            noInvoice={item.no_invoice}
                           />
                         </div>
                       </td>
 
+                      {/* Status  */}
                       <td className="px-6 py-4">
                         <StatusBadge status={item.status} />
                       </td>
 
+                      {/* Aksi */}
                       <td className="px-6 py-4 text-center">
                         <div className="flex justify-center items-center gap-1">
                           {!isDashboard &&
+                            !isReadOnlyManager &&
                             item.asal_sampel === "Rujukan" &&
                             item.status === "terdaftar" && (
                               <button
@@ -512,7 +510,7 @@ export default function RegistrationList({
                             <Eye size={18} />
                           </button>
 
-                          {!isDashboard && (
+                          {!isDashboard && !isReadOnlyManager && (
                             <>
                               <button
                                 onClick={() => handleEdit(item.id)}
@@ -522,15 +520,30 @@ export default function RegistrationList({
                                 <Edit size={18} />
                               </button>
 
-                              <button
-                                onClick={() =>
-                                  handleDelete(item.id, item.no_reg)
-                                }
-                                className="p-2 text-red-500 hover:bg-red-50 rounded-xl transition-colors"
-                                title="Hapus Registrasi"
-                              >
-                                <Trash2 size={18} />
-                              </button>
+                              {(() => {
+                                const isPaid =
+                                  item.status_pembayaran === "sudah_bayar" ||
+                                  item.status_pembayaran === "gratis" ||
+                                  item.status_pembayaran === "lunas";
+
+                                const canDelete =
+                                  hasRole("admin") ||
+                                  (!isPaid && hasRole("input"));
+
+                                if (!canDelete) return null;
+
+                                return (
+                                  <button
+                                    onClick={() =>
+                                      handleDelete(item.id, item.no_reg)
+                                    }
+                                    className="p-2 text-red-500 hover:bg-red-50 rounded-xl transition-colors"
+                                    title="Hapus Registrasi"
+                                  >
+                                    <Trash2 size={18} />
+                                  </button>
+                                );
+                              })()}
                             </>
                           )}
                         </div>

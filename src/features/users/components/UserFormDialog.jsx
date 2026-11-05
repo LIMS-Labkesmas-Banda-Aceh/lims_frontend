@@ -6,6 +6,7 @@ import {
   Building2,
   Loader2,
   Check,
+  FlaskConical,
 } from "lucide-react";
 import {
   Dialog,
@@ -23,13 +24,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { toast } from "react-toastify";
 
 const AVAILABLE_ROLES = [
   { id: "input", label: "Input (Pendaftaran)" },
   { id: "kasir", label: "Kasir (Pembayaran)" },
-  { id: "sampler", label: "Sampler (Sempel)" },
-  { id: "lab", label: "Lab (Analis)" },
-  { id: "validator", label: "Validator (Dokter)" },
+  { id: "sampler", label: "Sampler (Sampel)" },
+  { id: "lab", label: "Lab (Pemeriksaan / Analis)" }, // Role Lab Utama
+  { id: "validator", label: "Validator (Dokter / Verifikator)" },
   { id: "manajemen", label: "Manajemen" },
   { id: "admin", label: "Admin (Full Akses)" },
   { id: "kepala_labkesmas", label: "Kepala Lab" },
@@ -49,7 +51,8 @@ export default function UserFormDialog({
     username: "",
     fullname: "",
     password: "",
-    roles: ["input"],
+    roles: [],
+    sub_role_lab: "full", // Default 'full' = Role Lab Tunggal (Bisa Input & Verif)
     instalasi_id: "",
   });
 
@@ -60,11 +63,18 @@ export default function UserFormDialog({
           ? initialData.roles
           : initialData.role
             ? [initialData.role]
-            : ["input"];
+            : [];
+
+      // Deteksi sub-role atau role tunggal lab
+      let subRole = "full";
+      if (rolesArray.includes("lab_input")) subRole = "input";
+      else if (rolesArray.includes("lab_verifikator")) subRole = "verifikator";
+      else if (rolesArray.includes("lab")) subRole = "full";
 
       setFormData({
         ...initialData,
         roles: rolesArray,
+        sub_role_lab: subRole,
         instalasi_id: initialData.instalasi_id
           ? initialData.instalasi_id.toString()
           : "",
@@ -75,7 +85,8 @@ export default function UserFormDialog({
         username: "",
         fullname: "",
         password: "",
-        roles: ["input"],
+        roles: [],
+        sub_role_lab: "full",
         instalasi_id: "",
       });
     }
@@ -85,7 +96,6 @@ export default function UserFormDialog({
     setFormData((prev) => {
       const currentRoles = prev.roles || [];
       if (currentRoles.includes(roleId)) {
-        if (currentRoles.length === 1) return prev;
         return { ...prev, roles: currentRoles.filter((r) => r !== roleId) };
       } else {
         return { ...prev, roles: [...currentRoles, roleId] };
@@ -93,10 +103,46 @@ export default function UserFormDialog({
     });
   };
 
+  const isLabRoleSelected = formData.roles?.some((r) =>
+    ["lab", "lab_input", "lab_verifikator"].includes(r),
+  );
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!formData.roles || formData.roles.length === 0) {
+      toast.warning("Mohon pilih minimal satu role untuk user ini!");
+      return;
+    }
+
     setSubmitLoading(true);
-    const success = await onSubmit(formData, isEditing);
+
+    let finalRoles = [...formData.roles];
+
+    // Logika Pemilihan Role Lab:
+    // 1. 'full'        => Menyimpan role 'lab' tunggal (Bisa Switch Mode: Input & Verifikator)
+    // 2. 'input'       => Hanya menyimpan role 'lab_input'
+    // 3. 'verifikator' => Hanya menyimpan role 'lab_verifikator'
+    if (isLabRoleSelected) {
+      finalRoles = finalRoles.filter(
+        (r) => r !== "lab" && r !== "lab_input" && r !== "lab_verifikator",
+      );
+
+      if (formData.sub_role_lab === "verifikator") {
+        finalRoles.push("lab_verifikator");
+      } else if (formData.sub_role_lab === "input") {
+        finalRoles.push("lab_input");
+      } else {
+        finalRoles.push("lab"); // Role Lab Tunggal / Full Access
+      }
+    }
+
+    const payload = {
+      ...formData,
+      roles: finalRoles,
+    };
+
+    const success = await onSubmit(payload, isEditing);
     setSubmitLoading(false);
     if (success) onClose();
   };
@@ -110,15 +156,11 @@ export default function UserFormDialog({
           </DialogTitle>
         </DialogHeader>
 
-        {/* 
-          PERBAIKAN: 
-          - Ditambahkan overflow-x-hidden untuk mencegah scroll kiri-kanan
-          - Padding disesuaikan (px-2 pt-2 pb-6) agar focus ring tidak menyentuh batas yang memicu scrollbar
-        */}
         <form
           onSubmit={handleSubmit}
           className="space-y-4 overflow-y-auto overflow-x-hidden px-2 pt-2 pb-6 custom-scrollbar shrink"
         >
+          {/* USERNAME */}
           <div className="space-y-1.5">
             <label className="text-sm font-semibold flex items-center gap-2 text-gray-700">
               <User size={16} className="text-[#07b8a3]" /> Username
@@ -133,6 +175,7 @@ export default function UserFormDialog({
             />
           </div>
 
+          {/* NAMA LENGKAP */}
           <div className="space-y-1.5">
             <label className="text-sm font-semibold flex items-center gap-2 text-gray-700">
               <User size={16} className="text-[#07b8a3]" /> Nama Lengkap
@@ -147,19 +190,32 @@ export default function UserFormDialog({
             />
           </div>
 
+          {/* PILIH ROLE */}
           <div className="space-y-2">
             <label className="text-sm font-semibold flex items-center justify-between text-gray-700">
               <span className="flex items-center gap-2">
                 <Shield size={16} className="text-[#07b8a3]" /> Role / Hak Akses
               </span>
-              <span className="text-[10px] font-bold bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full">
+              <span
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  formData.roles?.length > 0
+                    ? "bg-teal-100 text-teal-800"
+                    : "bg-amber-100 text-amber-800"
+                }`}
+              >
                 {formData.roles?.length || 0} Dipilih
               </span>
             </label>
 
             <div className="grid grid-cols-2 gap-2 p-2.5 bg-gray-50/50 border border-gray-200 rounded-xl w-full">
               {AVAILABLE_ROLES.map((r) => {
-                const isSelected = formData.roles?.includes(r.id);
+                const isSelected =
+                  formData.roles?.includes(r.id) ||
+                  (r.id === "lab" &&
+                    formData.roles?.some((role) =>
+                      ["lab", "lab_input", "lab_verifikator"].includes(role),
+                    ));
+
                 return (
                   <div
                     key={r.id}
@@ -188,10 +244,47 @@ export default function UserFormDialog({
             </div>
           </div>
 
-          {formData.roles?.some((r) => ["lab", "verifikator"].includes(r)) && (
+          {/* JIKA ROLE LAB DIPILIH: TAMPILKAN OPSI SUB-ROLE / FULL TUNGGAL */}
+          {isLabRoleSelected && (
+            <div className="space-y-1.5 p-3 bg-cyan-50/50 border border-cyan-200 rounded-xl">
+              <label className="text-xs font-bold flex items-center gap-2 text-cyan-800">
+                <FlaskConical size={14} className="text-cyan-600" /> Tipe Tugas
+                / Akses Lab
+              </label>
+              <Select
+                value={formData.sub_role_lab}
+                onValueChange={(value) =>
+                  setFormData({ ...formData, sub_role_lab: value })
+                }
+              >
+                <SelectTrigger className="w-full focus:ring-[#07b8a3] h-9 text-xs bg-white">
+                  <SelectValue placeholder="-- Pilih Tipe Akses --" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    value="full"
+                    className="text-xs font-bold text-teal-700"
+                  >
+                    Full Access (Input Lab & Verifikator)
+                  </SelectItem>
+                  <SelectItem value="input" className="text-xs">
+                    Khusus Analis / Input Hasil Uji saja
+                  </SelectItem>
+                  <SelectItem value="verifikator" className="text-xs">
+                    Khusus Verifikator / Dokter saja
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          {/* PILIH INSTALASI */}
+          {(isLabRoleSelected ||
+            formData.roles?.some((r) => ["validator"].includes(r))) && (
             <div className="space-y-1.5 w-full">
               <label className="text-sm font-semibold flex items-center gap-2 text-gray-700">
-                <Building2 size={16} className="text-[#07b8a3]" /> Instalasi
+                <Building2 size={16} className="text-[#07b8a3]" /> Penempatan
+                Instalasi
               </label>
               <Select
                 required
@@ -218,6 +311,7 @@ export default function UserFormDialog({
             </div>
           )}
 
+          {/* PASSWORD */}
           <div className="space-y-1.5">
             <label className="text-sm font-semibold flex items-center gap-2 text-gray-700">
               <KeyRound size={16} className="text-[#07b8a3]" /> Password

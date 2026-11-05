@@ -19,12 +19,12 @@ import {
   Save,
   Settings,
   History,
+  ChevronLeft,
 } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
-import api from "../api/axios";
+import { useAuth } from "@/context/AuthContext";
+import api from "@/api/axios";
 import { toast } from "react-toastify";
 
-// Import komponen Shadcn UI
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,7 +48,7 @@ function SidebarDevButton({ label }) {
   return (
     <button
       onClick={handleClick}
-      className="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-all text-gray-500 hover:text-gray-800 hover:bg-gray-50 flex items-center justify-between group"
+      className="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center justify-between group"
     >
       <span>{label}</span>
       <span className="text-[10px] text-amber-600 font-bold bg-amber-100/80 px-1.5 py-0.5 rounded border border-amber-200 group-hover:bg-amber-200 transition-colors">
@@ -63,27 +63,19 @@ export default function Sidebar({
   setView,
   isMobileOpen,
   setIsMobileOpen,
+  isSidebarCollapsed, // <--- DIAMBIL DARI PROPS
+  setIsSidebarCollapsed, // <--- DIAMBIL DARI PROPS
 }) {
-  const { user, logout } = useAuth();
+  const { user, logout, hasRole } = useAuth();
   const [userInstalasiName, setUserInstalasiName] = useState("");
+  // const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false); <--- HAPUS BARIS INI (Sudah digantikan oleh props di atas)
 
-  // Helper function: Memeriksa apakah user memiliki setidaknya satu dari role yang ditentukan (Multi-Role Aware)
-  const hasRole = (...rolesToMatch) => {
-    const userRoles = user?.roles || (user?.role ? [user.role] : []);
-    return userRoles.some((r) => rolesToMatch.includes(r));
-  };
-
-  // Format teks role untuk badge di footer
   const displayRoles = user?.roles?.length
     ? user.roles.join(", ").toUpperCase()
     : user?.role
       ? String(user.role).toUpperCase()
       : "Staff";
-
-  // State untuk Shadcn Collapsible Menu Registrasi
   const [isRegistrasiOpen, setIsRegistrasiOpen] = useState(false);
-
-  // State untuk Modal Profile
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isSubmittingProfile, setIsSubmittingProfile] = useState(false);
   const [profileForm, setProfileForm] = useState({
@@ -109,7 +101,7 @@ export default function Sidebar({
       }
     };
     fetchMyInstalasi();
-  }, [user]);
+  }, [user, hasRole]);
 
   const handleLogout = () => {
     if (confirm("Yakin ingin keluar?")) logout();
@@ -127,18 +119,15 @@ export default function Sidebar({
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
     setIsSubmittingProfile(true);
-
     try {
       const payload = {
         username: profileForm.username,
         fullname: profileForm.fullname,
       };
       if (profileForm.password) payload.password = profileForm.password;
-
       await api.put("/users/profile", payload);
       toast.success("Profil berhasil diperbarui. Halaman akan dimuat ulang.");
       setIsProfileModalOpen(false);
-
       setTimeout(() => {
         window.location.reload();
       }, 1500);
@@ -151,7 +140,6 @@ export default function Sidebar({
 
   return (
     <>
-      {/* Overlay Mobile */}
       {isMobileOpen && (
         <div
           className="fixed inset-0 bg-black/50 z-20 md:hidden"
@@ -160,54 +148,47 @@ export default function Sidebar({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-30 w-64 bg-white border-r border-gray-100 shadow-xl shadow-blue-100/50 transform transition-transform duration-300 ease-in-out md:translate-x-0 flex flex-col ${
-          isMobileOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`fixed inset-y-0 left-0 z-30 bg-white border-r border-slate-100 shadow-xl shadow-blue-100/50 transition-all duration-300 ease-in-out flex flex-col 
+          ${isSidebarCollapsed ? "w-0 overflow-hidden" : "w-64"} 
+          ${isMobileOpen ? "translate-x-0 w-64" : "-translate-x-full md:translate-x-0"}
+        `}
       >
-        {/* Logo Header (Mempertahankan gambar dari file sebelumnya) */}
-        <div className="h-20 flex items-center gap-3 px-6 border-b border-gray-50 flex-none">
+        <div className="h-16 flex items-center justify-center px-4 border-b border-slate-50 flex-none bg-white">
           <img
             src="/logo.svg"
             alt="Labkesmas Logo"
-            className="mx-auto h-12 w-auto"
+            className="h-10 w-auto object-contain"
           />
         </div>
 
-        {/* Menu Items Area */}
         <div className="flex-1 overflow-y-auto p-4 space-y-2 mt-2 custom-scrollbar">
-          <p className="px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+          <p className="px-4 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
             Menu Utama
           </p>
 
-          {/* Dashboard */}
           <button
             onClick={() => {
               setView("overview");
-              setIsMobileOpen(false);
+              if (window.innerWidth < 768) setIsMobileOpen(false);
             }}
-            className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${
-              currentView === "overview"
-                ? "bg-cyan-50 text-cyan-700 shadow-sm"
-                : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"
-            }`}
+            className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${currentView === "overview" ? "bg-[#07b8a3]/10 text-[#07b8a3] shadow-sm" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}
           >
             <div className="flex items-center gap-3">
               <LayoutDashboard
                 size={20}
                 className={
                   currentView === "overview"
-                    ? "text-cyan-600"
-                    : "text-gray-400 group-hover:text-gray-600"
+                    ? "text-[#07b8a3]"
+                    : "text-slate-400 group-hover:text-slate-600"
                 }
-              />
+              />{" "}
               Dashboard
             </div>
             {currentView === "overview" && (
-              <ChevronRight size={16} className="text-cyan-500" />
+              <ChevronRight size={16} className="text-[#07b8a3]" />
             )}
           </button>
 
-          {/* --- SHADCN COLLAPSIBLE MENU REGISTRASI --- */}
           {hasRole("input", "admin") && (
             <Collapsible
               open={isRegistrasiOpen}
@@ -215,121 +196,100 @@ export default function Sidebar({
               className="space-y-1"
             >
               <CollapsibleTrigger asChild>
-                <button className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-900 transition-all duration-200 group shrink-0">
+                <button className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-900 transition-all duration-200 group shrink-0">
                   <div className="flex items-center gap-3">
                     <PlusCircle
                       size={20}
-                      className="text-gray-400 group-hover:text-gray-600"
-                    />
+                      className="text-slate-400 group-hover:text-slate-600"
+                    />{" "}
                     Registrasi Baru
                   </div>
                   {isRegistrasiOpen ? (
-                    <ChevronDown size={16} className="text-gray-400" />
+                    <ChevronDown size={16} className="text-slate-400" />
                   ) : (
-                    <ChevronRight size={16} className="text-gray-400" />
+                    <ChevronRight size={16} className="text-slate-400" />
                   )}
                 </button>
               </CollapsibleTrigger>
-
-              <CollapsibleContent className="pl-4 pr-1 py-1 space-y-1 border-l-2 border-cyan-100 ml-4 data-[state=open]:animate-slide-down data-[state=closed]:animate-slide-up">
-                {/* Patologi Klinik */}
+              <CollapsibleContent className="pl-4 pr-1 py-1 space-y-1 border-l-2 border-[#07b8a3]/20 ml-4 data-[state=open]:animate-slide-down data-[state=closed]:animate-slide-up">
                 <button
                   onClick={() => {
                     setView("create-klinis");
-                    setIsMobileOpen(false);
+                    if (window.innerWidth < 768) setIsMobileOpen(false);
                   }}
-                  className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
-                    currentView === "create-klinis"
-                      ? "text-cyan-700 bg-cyan-50"
-                      : "text-gray-500 hover:text-gray-800 hover:bg-gray-50"
-                  }`}
+                  className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-all ${currentView === "create-klinis" ? "text-[#07b8a3] bg-[#07b8a3]/10" : "text-slate-500 hover:text-slate-800 hover:bg-slate-50"}`}
                 >
                   Patologi Klinik
                 </button>
-
-                {/* Mikrobiologi */}
                 <SidebarDevButton label="Kesehatan Lingkungan" />
                 <SidebarDevButton label="Mikrobiologi" />
               </CollapsibleContent>
             </Collapsible>
           )}
 
-          {/* Data Pasien / List */}
           {hasRole("input", "admin", "kepala_labkesmas", "kasir") && (
             <button
               onClick={() => {
                 setView("list");
-                setIsMobileOpen(false);
+                if (window.innerWidth < 768) setIsMobileOpen(false);
               }}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${
-                currentView === "list"
-                  ? "bg-cyan-50 text-cyan-700 shadow-sm"
-                  : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"
-              }`}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${currentView === "list" ? "bg-[#07b8a3]/10 text-[#07b8a3] shadow-sm" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}
             >
               <div className="flex items-center gap-3">
                 <FileText
                   size={20}
                   className={
                     currentView === "list"
-                      ? "text-cyan-600"
-                      : "text-gray-400 group-hover:text-gray-600"
+                      ? "text-[#07b8a3]"
+                      : "text-slate-400 group-hover:text-slate-600"
                   }
-                />
+                />{" "}
                 Data Pasien
               </div>
               {currentView === "list" && (
-                <ChevronRight size={16} className="text-cyan-500" />
+                <ChevronRight size={16} className="text-[#07b8a3]" />
               )}
             </button>
           )}
 
-          {hasRole("sampler", "kepala_labkesmas", "admin") && (
+          {hasRole("sampler", "admin") && (
             <button
               onClick={() => {
                 setView("sampler");
-                setIsMobileOpen(false);
+                if (window.innerWidth < 768) setIsMobileOpen(false);
               }}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${
-                currentView === "sampler"
-                  ? "bg-cyan-50 text-cyan-700 shadow-sm"
-                  : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"
-              }`}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${currentView === "sampler" ? "bg-[#07b8a3]/10 text-[#07b8a3] shadow-sm" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}
             >
               <div className="flex items-center gap-3">
                 <Syringe
                   size={20}
-                  className="text-gray-400 group-hover:text-gray-600"
-                />
+                  className="text-slate-400 group-hover:text-slate-600"
+                />{" "}
                 Ambil Sampel
               </div>
               {currentView === "sampler" && (
-                <ChevronRight size={16} className="text-cyan-500" />
+                <ChevronRight size={16} className="text-[#07b8a3]" />
               )}
             </button>
           )}
 
-          {hasRole("lab", "admin") && (
+          {hasRole("lab", "lab_input", "lab_verifikator", "admin") && (
             <button
               onClick={() => {
                 setView("lab-queue");
-                setIsMobileOpen(false);
+                if (window.innerWidth < 768) setIsMobileOpen(false);
               }}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${
-                currentView === "lab-queue"
-                  ? "bg-cyan-50 text-cyan-700 shadow-sm"
-                  : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"
-              }`}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${currentView === "lab-queue" ? "bg-[#07b8a3]/10 text-[#07b8a3] shadow-sm" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}
             >
               <div className="flex items-center gap-3">
                 <FlaskConical
                   size={20}
-                  className="text-gray-400 group-hover:text-gray-600"
-                />
+                  className="text-slate-400 group-hover:text-slate-600"
+                />{" "}
                 Ruang Lab
               </div>
               {currentView === "lab-queue" && (
-                <ChevronRight size={16} className="text-cyan-500" />
+                <ChevronRight size={16} className="text-[#07b8a3]" />
               )}
             </button>
           )}
@@ -338,48 +298,65 @@ export default function Sidebar({
             <button
               onClick={() => {
                 setView("validation");
-                setIsMobileOpen(false);
+                if (window.innerWidth < 768) setIsMobileOpen(false);
               }}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${
-                currentView === "validation"
-                  ? "bg-cyan-50 text-cyan-700 shadow-sm"
-                  : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"
-              }`}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${currentView === "validation" ? "bg-[#07b8a3]/10 text-[#07b8a3] shadow-sm" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}
             >
               <div className="flex items-center gap-3">
                 <FileCheck
                   size={20}
-                  className="text-gray-400 group-hover:text-gray-600"
-                />
+                  className="text-slate-400 group-hover:text-slate-600"
+                />{" "}
                 Validasi Dokter
               </div>
               {currentView === "validation" && (
-                <ChevronRight size={16} className="text-cyan-500" />
+                <ChevronRight size={16} className="text-[#07b8a3]" />
               )}
             </button>
           )}
 
-          {hasRole("manajemen", "admin") && (
+          {hasRole("manajemen", "admin", "kepala_labkesmas") && (
             <button
               onClick={() => {
                 setView("management");
-                setIsMobileOpen(false);
+                if (window.innerWidth < 768) setIsMobileOpen(false);
               }}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${
-                currentView === "management"
-                  ? "bg-cyan-50 text-cyan-700 shadow-sm"
-                  : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"
-              }`}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${currentView === "management" ? "bg-[#07b8a3]/10 text-[#07b8a3] shadow-sm" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}
             >
               <div className="flex items-center gap-3">
                 <FileBarChart
                   size={20}
-                  className="text-gray-400 group-hover:text-gray-600"
-                />
+                  className="text-slate-400 group-hover:text-slate-600"
+                />{" "}
                 Laporan & Data
               </div>
               {currentView === "management" && (
-                <ChevronRight size={16} className="text-cyan-500" />
+                <ChevronRight size={16} className="text-[#07b8a3]" />
+              )}
+            </button>
+          )}
+
+          {hasRole("admin", "manajemen", "kasir") && (
+            <button
+              onClick={() => {
+                setView("master");
+                if (window.innerWidth < 768) setIsMobileOpen(false);
+              }}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${currentView === "master" ? "bg-[#07b8a3]/10 text-[#07b8a3] shadow-sm" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}
+            >
+              <div className="flex items-center gap-3">
+                <Database
+                  size={20}
+                  className={
+                    currentView === "master"
+                      ? "text-[#07b8a3]"
+                      : "text-slate-400 group-hover:text-slate-600"
+                  }
+                />{" "}
+                Master Data
+              </div>
+              {currentView === "master" && (
+                <ChevronRight size={16} className="text-[#07b8a3]" />
               )}
             </button>
           )}
@@ -388,23 +365,19 @@ export default function Sidebar({
             <button
               onClick={() => {
                 setView("finance");
-                setIsMobileOpen(false);
+                if (window.innerWidth < 768) setIsMobileOpen(false);
               }}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${
-                currentView === "finance"
-                  ? "bg-cyan-50 text-cyan-700 shadow-sm"
-                  : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"
-              }`}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${currentView === "finance" ? "bg-[#07b8a3]/10 text-[#07b8a3] shadow-sm" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}
             >
               <div className="flex items-center gap-3">
                 <Wallet
                   size={20}
-                  className="text-gray-400 group-hover:text-gray-600"
-                />
+                  className="text-slate-400 group-hover:text-slate-600"
+                />{" "}
                 Keuangan
               </div>
               {currentView === "finance" && (
-                <ChevronRight size={16} className="text-cyan-500" />
+                <ChevronRight size={16} className="text-[#07b8a3]" />
               )}
             </button>
           )}
@@ -413,74 +386,44 @@ export default function Sidebar({
             <>
               <button
                 onClick={() => {
-                  setView("master");
-                  setIsMobileOpen(false);
-                }}
-                className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 border border-dashed border-cyan-100 mt-4 bg-cyan-50/30 ${
-                  currentView === "master"
-                    ? "bg-cyan-50 text-cyan-700 shadow-sm"
-                    : "text-gray-500 hover:bg-gray-50"
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <Database size={20} className="text-cyan-600" />
-                  Master Data
-                </div>
-                <ShieldCheck size={14} className="text-cyan-300" />
-              </button>
-
-              <button
-                onClick={() => {
                   setView("users");
-                  setIsMobileOpen(false);
+                  if (window.innerWidth < 768) setIsMobileOpen(false);
                 }}
-                className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${
-                  currentView === "users"
-                    ? "bg-cyan-50 text-cyan-700 shadow-sm"
-                    : "text-gray-500 hover:bg-gray-50"
-                }`}
+                className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 border border-dashed border-[#07b8a3]/30 mt-4 bg-[#07b8a3]/5 ${currentView === "users" ? "bg-[#07b8a3]/10 text-[#07b8a3] shadow-sm" : "text-slate-500 hover:bg-slate-50"}`}
               >
                 <div className="flex items-center gap-3">
-                  <UserCog size={20} className="text-gray-400" />
-                  User Management
+                  <UserCog size={20} className="text-slate-400" /> User
+                  Management
                 </div>
               </button>
-
               <button
                 onClick={() => {
                   setView("settings");
-                  setIsMobileOpen(false);
+                  if (window.innerWidth < 768) setIsMobileOpen(false);
                 }}
-                className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${
-                  currentView === "settings"
-                    ? "bg-cyan-50 text-cyan-700 shadow-sm"
-                    : "text-gray-500 hover:bg-gray-50"
-                }`}
+                className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${currentView === "settings" ? "bg-[#07b8a3]/10 text-[#07b8a3] shadow-sm" : "text-slate-500 hover:bg-slate-50"}`}
               >
                 <div className="flex items-center gap-3">
-                  <Settings size={20} className="text-gray-400" />
-                  Pengaturan Sistem
+                  <Settings size={20} className="text-slate-400" /> Pengaturan
+                  Sistem
                 </div>
               </button>
-
               <button
                 onClick={() => {
                   setView("logs");
-                  setIsMobileOpen(false);
+                  if (window.innerWidth < 768) setIsMobileOpen(false);
                 }}
-                className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${
-                  currentView === "logs"
-                    ? "bg-cyan-50 text-cyan-700 shadow-sm"
-                    : "text-gray-500 hover:bg-gray-50"
-                }`}
+                className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${currentView === "logs" ? "bg-[#07b8a3]/10 text-[#07b8a3] shadow-sm" : "text-slate-500 hover:bg-slate-50"}`}
               >
                 <div className="flex items-center gap-3">
                   <History
                     size={20}
                     className={
-                      currentView === "logs" ? "text-cyan-600" : "text-gray-400"
+                      currentView === "logs"
+                        ? "text-[#07b8a3]"
+                        : "text-slate-400"
                     }
-                  />
+                  />{" "}
                   Logs & Aktivitas
                 </div>
               </button>
@@ -488,93 +431,93 @@ export default function Sidebar({
           )}
         </div>
 
-        {/* Footer dengan User Info */}
-        <div className="w-full p-4 border-t border-gray-50 bg-white flex-none">
-          <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-gray-50 border border-gray-100 transition-all duration-200 hover:shadow-md hover:border-blue-100 group">
+        <div className="w-full p-4 border-t border-slate-100 bg-white flex-none">
+          <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200 transition-all duration-200 hover:shadow-md hover:border-[#07b8a3]/30 group">
             <div className="flex items-center gap-3 overflow-hidden">
               <div
                 onClick={handleOpenProfile}
                 title="Update Profil"
-                className={`w-10 h-10 rounded-full shrink-0 flex items-center justify-center font-bold border-2 border-white shadow-sm cursor-pointer hover:ring-2 hover:ring-offset-2 hover:ring-cyan-500 transition-all ${
-                  hasRole("admin")
-                    ? "bg-gradient-to-br from-purple-100 to-purple-200 text-purple-700"
-                    : "bg-gradient-to-br from-cyan-100 to-blue-200 text-cyan-700"
-                }`}
+                className={`w-10 h-10 rounded-full shrink-0 flex items-center justify-center font-bold border-2 border-white shadow-sm cursor-pointer hover:ring-2 hover:ring-offset-2 hover:ring-[#07b8a3] transition-all ${hasRole("admin") ? "bg-gradient-to-br from-slate-700 to-slate-900 text-white" : "bg-gradient-to-br from-emerald-100 to-teal-200 text-[#07b8a3]"}`}
               >
                 {user?.fullname?.charAt(0).toUpperCase() || "U"}
               </div>
-
               <div className="flex flex-col min-w-0">
-                <p className="text-sm font-bold text-gray-800 truncate leading-tight group-hover:text-cyan-600 transition-colors">
+                <p className="text-sm font-bold text-slate-800 truncate leading-tight group-hover:text-[#07b8a3] transition-colors">
                   {user?.fullname}
                 </p>
-                <span className="text-[10px] font-medium text-gray-500 uppercase tracking-wide truncate">
+                <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wide truncate">
                   {displayRoles}
                 </span>
               </div>
             </div>
-
             <button
               onClick={handleLogout}
-              className="p-2 rounded-xl text-gray-400 hover:bg-white hover:text-red-500 hover:shadow-sm transition-all duration-200 shrink-0"
+              className="p-2 rounded-xl text-slate-400 hover:bg-white hover:text-red-500 hover:shadow-sm transition-all duration-200 shrink-0"
               title="Keluar Aplikasi"
             >
               <LogOut size={18} strokeWidth={2.5} />
             </button>
           </div>
-          <p className="text-xs text-gray-400 mt-4 text-center">
+          <p className="text-[10px] text-slate-400 mt-3 text-center">
             &copy; 2026 LIMS BLKM Banda Aceh
           </p>
         </div>
       </aside>
 
-      {/* Modal Profile Menggunakan Shadcn UI Dialog */}
+      <button
+        onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        className={`hidden md:flex fixed top-1/2 -translate-y-1/2 z-40 bg-white border border-slate-200 shadow-md p-1.5 rounded-full text-slate-500 hover:text-[#07b8a3] transition-all duration-300 ${isSidebarCollapsed ? "left-2" : "left-[244px]"}`}
+        title={isSidebarCollapsed ? "Buka Sidebar" : "Tutup Sidebar"}
+      >
+        <ChevronLeft
+          size={16}
+          className={`transition-transform duration-300 ${isSidebarCollapsed ? "rotate-180" : ""}`}
+        />
+      </button>
+
       <Dialog open={isProfileModalOpen} onOpenChange={setIsProfileModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-gray-800">
+            <DialogTitle className="text-lg font-bold text-slate-800">
               Update Profil Saya
             </DialogTitle>
           </DialogHeader>
-
           <form onSubmit={handleProfileSubmit} className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                <User size={16} className="text-cyan-600" /> Username
+              <Label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                <User size={16} className="text-[#07b8a3]" /> Username
               </Label>
               <Input
                 type="text"
                 required
-                className="bg-gray-50 focus:bg-white focus-visible:ring-cyan-500"
+                className="bg-slate-50 focus:bg-white focus-visible:ring-[#07b8a3]"
                 value={profileForm.username}
                 onChange={(e) =>
                   setProfileForm({ ...profileForm, username: e.target.value })
                 }
               />
             </div>
-
             <div className="space-y-1.5">
-              <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                <User size={16} className="text-cyan-600" /> Nama Lengkap
+              <Label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                <User size={16} className="text-[#07b8a3]" /> Nama Lengkap
               </Label>
               <Input
                 type="text"
                 required
-                className="bg-gray-50 focus:bg-white focus-visible:ring-cyan-500"
+                className="bg-slate-50 focus:bg-white focus-visible:ring-[#07b8a3]"
                 value={profileForm.fullname}
                 onChange={(e) =>
                   setProfileForm({ ...profileForm, fullname: e.target.value })
                 }
               />
             </div>
-
             <div className="space-y-1.5">
-              <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                <KeyRound size={16} className="text-cyan-600" /> Password Baru
+              <Label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                <KeyRound size={16} className="text-[#07b8a3]" /> Password Baru
               </Label>
               <Input
                 type="password"
-                className="bg-gray-50 focus:bg-white focus-visible:ring-cyan-500"
+                className="bg-slate-50 focus:bg-white focus-visible:ring-[#07b8a3]"
                 value={profileForm.password}
                 onChange={(e) =>
                   setProfileForm({ ...profileForm, password: e.target.value })
@@ -582,26 +525,20 @@ export default function Sidebar({
                 placeholder="Kosongkan jika tidak ingin mengubah password"
               />
             </div>
-
             <DialogFooter className="pt-4 flex gap-3 sm:justify-end">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setIsProfileModalOpen(false)}
-                className="flex-1 sm:flex-none"
+                className="flex-1 sm:flex-none border-slate-200"
               >
                 Batal
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmittingProfile}
-                className="flex-1 sm:flex-none bg-gradient-to-r from-cyan-600 to-blue-600 text-white font-bold hover:opacity-90 flex items-center justify-center gap-2"
+                className="flex-1 sm:flex-none bg-[#07b8a3] hover:bg-[#058172] text-white font-bold flex items-center justify-center gap-2"
               >
-                {isSubmittingProfile ? (
-                  <span className="animate-spin">⏳</span>
-                ) : (
-                  <Save size={18} />
-                )}
                 Simpan
               </Button>
             </DialogFooter>
