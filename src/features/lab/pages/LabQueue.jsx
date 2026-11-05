@@ -34,7 +34,7 @@ import {
 export default function LabQueue({ onRefreshStats }) {
   const { user, hasRole, isReadOnly: isReadOnlyManager } = useAuth();
 
-  // 1. Ambil array role asli user tanpa bergantung pada aliasing Context
+  // Ambil array role asli user tanpa bergantung pada aliasing Context
   const rawRoles = useMemo(() => {
     if (!user) return [];
     return Array.isArray(user.roles)
@@ -44,26 +44,29 @@ export default function LabQueue({ onRefreshStats }) {
         : [];
   }, [user]);
 
-  // 2. Deteksi Sub-Role Eksplisit
+  // Cek Status Admin
+  const isAdmin = rawRoles.includes("admin");
+
+  // Deteksi Sub-Role Eksplisit Non-Admin
   const isPureInput =
     rawRoles.includes("lab_input") &&
-    !rawRoles.includes("admin") &&
+    !isAdmin &&
     !rawRoles.includes("lab_verifikator") &&
     !rawRoles.includes("lab");
 
   const isPureVerifikator =
     rawRoles.includes("lab_verifikator") &&
-    !rawRoles.includes("admin") &&
+    !isAdmin &&
     !rawRoles.includes("lab_input") &&
     !rawRoles.includes("lab");
 
-  // 3. Hanya user dengan role 'lab' utama, 'admin', atau 'kepala_labkesmas' yang boleh Switch Mode
   const canSwitchMode =
-    rawRoles.some((r) => ["lab", "admin", "kepala_labkesmas"].includes(r)) &&
+    !isAdmin &&
+    rawRoles.some((r) => ["lab"].includes(r)) &&
     !isPureInput &&
     !isPureVerifikator;
 
-  // Mode Operasional Lab
+  // Mode Operasional Lab (Untuk Staf Lab non-admin)
   const [labMode, setLabMode] = useState(
     () => localStorage.getItem("preferredLabMode") || "input",
   );
@@ -138,8 +141,10 @@ export default function LabQueue({ onRefreshStats }) {
 
   const handleStartProcess = async (id, noSampel) => {
     if (isReadOnlyManager) return;
-
-    if (isPureVerifikator || (canSwitchMode && labMode !== "input")) {
+    if (
+      !isAdmin &&
+      (isPureVerifikator || (canSwitchMode && labMode !== "input"))
+    ) {
       toast.warn(
         "Akses Ditolak: Fitur ini khusus untuk Petugas Input / Analis.",
         {
@@ -161,7 +166,10 @@ export default function LabQueue({ onRefreshStats }) {
   const handleOpenInput = (item) => {
     if (isReadOnlyManager) return;
 
-    if (isPureVerifikator || (canSwitchMode && labMode !== "input")) {
+    if (
+      !isAdmin &&
+      (isPureVerifikator || (canSwitchMode && labMode !== "input"))
+    ) {
       toast.warn(
         "Akses Ditolak: Fitur ini khusus untuk Petugas Input / Analis.",
         {
@@ -174,10 +182,9 @@ export default function LabQueue({ onRefreshStats }) {
   };
 
   const handleOpenPreview = async (id) => {
-    // 🔒 Proteksi Ketat: Tolak mutlak jika user ber-role murni lab_input
-    if (isPureInput) {
+    if (!isAdmin && isPureInput) {
       toast.warn(
-        "Akses Ditolak: Role Anda (Petugas Input) tidak memiliki hak akses verifikasi.",
+        "Akses Ditolak: Role Anda tidak memiliki hak akses verifikasi.",
         {
           icon: <Lock className="text-amber-500" />,
         },
@@ -185,11 +192,7 @@ export default function LabQueue({ onRefreshStats }) {
       return;
     }
 
-    if (
-      canSwitchMode &&
-      labMode !== "verifikator" &&
-      !rawRoles.includes("admin")
-    ) {
+    if (!isAdmin && canSwitchMode && labMode !== "verifikator") {
       toast.warn(
         "Akses Ditolak: Pindahkan mode kerja ke 'Otoritas Verifikator' terlebih dahulu.",
         {
@@ -215,7 +218,7 @@ export default function LabQueue({ onRefreshStats }) {
   };
 
   const handleVerify = async () => {
-    if (!previewData || isReadOnlyManager || isPureInput) return;
+    if (!previewData || isReadOnlyManager || (!isAdmin && isPureInput)) return;
     setProcessingVerify(true);
     try {
       const res = await verifyRegistration(previewData.id);
@@ -346,7 +349,7 @@ export default function LabQueue({ onRefreshStats }) {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 animate-fade-in p-2 md:p-0">
-      {/* SWITCH MODE BAR (Hanya Tampil Jika User Memiliki Akses Multi-Role / Full Lab) */}
+      {/* SWITCH MODE BAR (Hanya Tampil Jika Staf Lab Non-Admin) */}
       {canSwitchMode && (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-2 flex flex-col md:flex-row items-center justify-between gap-4 mb-2">
           <div className="flex items-center gap-3 px-4">
@@ -406,8 +409,9 @@ export default function LabQueue({ onRefreshStats }) {
           </div>
           <div>
             <h2 className="text-xl font-bold text-gray-800 tracking-tight">
-              Ruang Laboratorium {isPureInput && "(Petugas Input)"}{" "}
-              {isPureVerifikator && "(Verifikator)"}
+              Laboratorium {isPureInput && "(Input Hasil)"}{" "}
+              {isPureVerifikator && "(Verifikator)"}{" "}
+              {isAdmin && "(Administrator)"}
             </h2>
             <p className="text-gray-500 text-sm font-medium">
               Manajemen uji sampel, input hasil, dan verifikasi lab.
@@ -493,7 +497,7 @@ export default function LabQueue({ onRefreshStats }) {
 
       {/* TABS DENGAN FILTER SESUAI SUB-ROLE */}
       <div className="flex bg-gray-100 p-1 rounded-xl w-fit flex-wrap">
-        {!isPureVerifikator && (
+        {(!isPureVerifikator || isAdmin) && (
           <>
             <button
               onClick={() => setActiveTab("waiting")}
@@ -537,7 +541,7 @@ export default function LabQueue({ onRefreshStats }) {
           </>
         )}
 
-        {!isPureInput && (
+        {(!isPureInput || isAdmin) && (
           <button
             onClick={() => setActiveTab("verify")}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all ${
