@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { toast } from "react-toastify";
+import { toast } from "@/components/ui/toast";
 import { Calendar, FileText, Printer, Loader2 } from "lucide-react";
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
@@ -13,6 +13,23 @@ import { fetchFinanceDashboardData } from "../api/financeApi";
 
 // IMPORT KOMPONEN CETAK KITA
 import FinancePrintTemplate from "../components/FinancePrintTemplate";
+
+// Helper Toast Adapter untuk Shadcn UI
+const showToast = (type, title, description) => {
+  if (typeof toast.add === "function") {
+    toast.add({
+      type,
+      title,
+      description,
+    });
+  } else {
+    toast({
+      variant: type === "error" ? "destructive" : "default",
+      title,
+      description,
+    });
+  }
+};
 
 export default function FinanceDashboard() {
   const [financeData, setFinanceData] = useState(null);
@@ -28,7 +45,7 @@ export default function FinanceDashboard() {
       }
     } catch (error) {
       console.error("Gagal mengambil data keuangan:", error);
-      toast.error("Gagal memuat data keuangan");
+      showToast("error", "Gagal", "Gagal memuat data keuangan");
     } finally {
       setLoading(false);
     }

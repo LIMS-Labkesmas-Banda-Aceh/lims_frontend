@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { toast } from "react-toastify";
+import { toast } from "@/components/ui/toast";
 import {
   FlaskConical,
   Clock,
@@ -30,6 +30,36 @@ import {
   getVerificationData,
   verifyRegistration,
 } from "../service/labService";
+
+// --- Shadcn UI Components ---
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
+// Helper Adapter untuk memicu Toast bawaan Shadcn UI
+const showToast = (type, title, description) => {
+  if (typeof toast.add === "function") {
+    toast.add({
+      type,
+      title,
+      description,
+    });
+  } else {
+    toast({
+      variant: type === "error" ? "destructive" : "default",
+      title,
+      description,
+    });
+  }
+};
 
 export default function LabQueue({ onRefreshStats }) {
   const { user, hasRole, isReadOnly: isReadOnlyManager } = useAuth();
@@ -125,7 +155,7 @@ export default function LabQueue({ onRefreshStats }) {
       setMasterMap(data.masterMap || {});
       setInstalasiList(data.instalasiList || []);
     } catch (err) {
-      toast.error("Gagal memuat data ruang laboratorium");
+      showToast("error", "Gagal", "Gagal memuat data ruang laboratorium");
     } finally {
       setTimeout(() => setLoading(false), 300);
     }
@@ -145,21 +175,20 @@ export default function LabQueue({ onRefreshStats }) {
       !isAdmin &&
       (isPureVerifikator || (canSwitchMode && labMode !== "input"))
     ) {
-      toast.warn(
-        "Akses Ditolak: Fitur ini khusus untuk Petugas Input / Analis.",
-        {
-          icon: <Lock className="text-amber-500" />,
-        },
+      showToast(
+        "info",
+        "Akses Ditolak",
+        "Fitur ini khusus untuk Petugas Input / Analis.",
       );
       return;
     }
     try {
       await startTestProcess(id);
-      toast.success(`Sampel ${noSampel} mulai dianalisis`);
+      showToast("success", "Berhasil", `Sampel ${noSampel} mulai dianalisis`);
       fetchQueue();
       if (onRefreshStats) onRefreshStats();
     } catch (err) {
-      toast.error("Gagal update status");
+      showToast("error", "Gagal", "Gagal update status");
     }
   };
 
@@ -170,11 +199,10 @@ export default function LabQueue({ onRefreshStats }) {
       !isAdmin &&
       (isPureVerifikator || (canSwitchMode && labMode !== "input"))
     ) {
-      toast.warn(
-        "Akses Ditolak: Fitur ini khusus untuk Petugas Input / Analis.",
-        {
-          icon: <Lock className="text-amber-500" />,
-        },
+      showToast(
+        "info",
+        "Akses Ditolak",
+        "Fitur ini khusus untuk Petugas Input / Analis.",
       );
       return;
     }
@@ -183,37 +211,29 @@ export default function LabQueue({ onRefreshStats }) {
 
   const handleOpenPreview = async (id) => {
     if (!isAdmin && isPureInput) {
-      toast.warn(
-        "Akses Ditolak: Role Anda tidak memiliki hak akses verifikasi.",
-        {
-          icon: <Lock className="text-amber-500" />,
-        },
+      showToast(
+        "info",
+        "Akses Ditolak",
+        "Role Anda tidak memiliki hak akses verifikasi.",
       );
       return;
     }
 
     if (!isAdmin && canSwitchMode && labMode !== "verifikator") {
-      toast.warn(
-        "Akses Ditolak: Pindahkan mode kerja ke 'Otoritas Verifikator' terlebih dahulu.",
-        {
-          icon: <Lock className="text-amber-500" />,
-        },
+      showToast(
+        "info",
+        "Akses Ditolak",
+        "Pindahkan mode kerja ke 'Otoritas Verifikator' terlebih dahulu.",
       );
       return;
     }
 
-    const toastId = toast.loading("Memuat data verifikasi...");
+    showToast("info", "Memuat", "Memuat data verifikasi...");
     try {
       const data = await getVerificationData(id);
       setPreviewData({ ...data.registration, tests: data.tests });
-      toast.dismiss(toastId);
     } catch (error) {
-      toast.update(toastId, {
-        render: "Gagal memuat detail data",
-        type: "error",
-        isLoading: false,
-        autoClose: 3000,
-      });
+      showToast("error", "Gagal", "Gagal memuat detail data");
     }
   };
 
@@ -223,13 +243,17 @@ export default function LabQueue({ onRefreshStats }) {
     try {
       const res = await verifyRegistration(previewData.id);
       if (res.data?.success) {
-        toast.success("Hasil berhasil diverifikasi!");
+        showToast("success", "Berhasil", "Hasil berhasil diverifikasi!");
         setPreviewData(null);
         fetchQueue();
         if (onRefreshStats) onRefreshStats();
       }
     } catch (error) {
-      toast.error(error.response?.data?.message || "Gagal memverifikasi data");
+      showToast(
+        "error",
+        "Gagal",
+        error.response?.data?.message || "Gagal memverifikasi data",
+      );
     } finally {
       setProcessingVerify(false);
     }
@@ -349,7 +373,7 @@ export default function LabQueue({ onRefreshStats }) {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 animate-fade-in p-2 md:p-0">
-      {/* SWITCH MODE BAR (Hanya Tampil Jika Staf Lab Non-Admin) */}
+      {/* SWITCH MODE BAR */}
       {canSwitchMode && (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-2 flex flex-col md:flex-row items-center justify-between gap-4 mb-2">
           <div className="flex items-center gap-3 px-4">
@@ -495,7 +519,7 @@ export default function LabQueue({ onRefreshStats }) {
           </div>
         )}
 
-      {/* TABS DENGAN FILTER SESUAI SUB-ROLE */}
+      {/* TABS FILTER */}
       <div className="flex bg-gray-100 p-1 rounded-xl w-fit flex-wrap">
         {(!isPureVerifikator || isAdmin) && (
           <>
@@ -639,14 +663,44 @@ export default function LabQueue({ onRefreshStats }) {
                     <td className="px-6 py-4 text-center align-top">
                       {activeTab === "waiting" ? (
                         !isReadOnlyManager ? (
-                          <button
-                            onClick={() =>
-                              handleStartProcess(item.id, item.no_sampel_lab)
-                            }
-                            className="bg-orange-500 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-orange-600 transition-all flex items-center gap-2 mx-auto"
-                          >
-                            <PlayCircle size={16} /> Mulai Analisis
-                          </button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <button className="bg-orange-500 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-orange-600 transition-all flex items-center gap-2 mx-auto">
+                                <PlayCircle size={16} /> Mulai Analisis
+                              </button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent className="max-w-md border-slate-200 shadow-xl rounded-2xl">
+                              <AlertDialogHeader>
+                                <AlertDialogTitle className="text-xl text-slate-800">
+                                  Mulai Pengujian Sampel?
+                                </AlertDialogTitle>
+                                <AlertDialogDescription className="text-slate-600 text-[15px] leading-relaxed">
+                                  Apakah Anda yakin ingin memulai analisis
+                                  laboratorium untuk sampel{" "}
+                                  <strong className="text-orange-600">
+                                    {item.no_sampel_lab}
+                                  </strong>
+                                  ?
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel className="font-bold border-slate-200">
+                                  Batal
+                                </AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() =>
+                                    handleStartProcess(
+                                      item.id,
+                                      item.no_sampel_lab,
+                                    )
+                                  }
+                                  className="bg-orange-500 hover:bg-orange-600 text-white font-bold"
+                                >
+                                  Ya, Mulai
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
                         ) : (
                           <span className="text-xs text-gray-400 italic">
                             Menunggu Analisis

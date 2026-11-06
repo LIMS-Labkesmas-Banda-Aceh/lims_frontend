@@ -16,10 +16,41 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext";
 import api from "../../../api/axios.js";
-import { toast } from "react-toastify";
+import { toast } from "@/components/ui/toast";
 import PropTypes from "prop-types";
 import { useNavigate } from "react-router-dom";
 import { getDetailedAge } from "../../../utils/ageHelper.js";
+
+// --- Shadcn Components ---
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
+// Helper Toast Adapter
+const showToast = (type, title, description) => {
+  if (typeof toast.add === "function") {
+    toast.add({
+      type,
+      title,
+      description,
+    });
+  } else {
+    toast({
+      variant: type === "error" ? "destructive" : "default",
+      title,
+      description,
+    });
+  }
+};
 
 export default function RegistrationList({
   data,
@@ -76,13 +107,14 @@ export default function RegistrationList({
 
   const handleDelete = async (id, noReg) => {
     if (isReadOnlyManager) return;
-    if (!confirm(`Yakin ingin menghapus registrasi ${noReg}?`)) return;
     try {
       await api.delete(`/registrations/${id}`);
-      toast.success("Registrasi berhasil dihapus");
+      showToast("success", "Berhasil", `Registrasi ${noReg} berhasil dihapus`);
       if (onRefresh) onRefresh();
     } catch (error) {
-      toast.error(
+      showToast(
+        "error",
+        "Gagal Hapus",
         error.response?.data?.message || "Gagal menghapus registrasi",
       );
     }
@@ -94,19 +126,22 @@ export default function RegistrationList({
 
   const handleSendToLab = async (id, noReg) => {
     if (isReadOnlyManager) return;
-    if (!confirm(`Kirim registrasi rujukan ${noReg} langsung ke Laboratorium?`))
-      return;
     try {
       const res = await api.put(`/registrations/${id}/send-to-lab`);
       if (res.data.success) {
-        toast.success(
-          res.data.message || "Sampel berhasil diteruskan ke Laboratorium",
+        showToast(
+          "success",
+          "Berhasil",
+          res.data.message ||
+            `Sampel ${noReg} berhasil diteruskan ke Laboratorium`,
         );
         if (onRefresh) onRefresh();
       }
     } catch (error) {
       console.error("Error sending to lab:", error);
-      toast.error(
+      showToast(
+        "error",
+        "Gagal Kirim",
         error.response?.data?.message ||
           "Gagal mengirim sampel ke laboratorium",
       );
@@ -460,7 +495,7 @@ export default function RegistrationList({
                         </div>
                       </td>
 
-                      {/*  Pemeriksaan  */}
+                      {/* Pemeriksaan */}
                       <td className="px-6 py-4">
                         <div
                           className="max-w-[180px] truncate font-medium text-gray-800 text-sm"
@@ -479,7 +514,7 @@ export default function RegistrationList({
                         </div>
                       </td>
 
-                      {/* Status  */}
+                      {/* Status */}
                       <td className="px-6 py-4">
                         <StatusBadge status={item.status} />
                       </td>
@@ -487,19 +522,48 @@ export default function RegistrationList({
                       {/* Aksi */}
                       <td className="px-6 py-4 text-center">
                         <div className="flex justify-center items-center gap-1">
+                          {/* TERUSKAN KE LAB WITH ALERT DIALOG */}
                           {!isDashboard &&
                             !isReadOnlyManager &&
                             item.asal_sampel === "Rujukan" &&
                             item.status === "terdaftar" && (
-                              <button
-                                onClick={() =>
-                                  handleSendToLab(item.id, item.no_reg)
-                                }
-                                className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-xl transition-colors"
-                                title="Kirim Langsung ke Lab (Sampel Rujukan)"
-                              >
-                                <Send size={18} />
-                              </button>
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <button
+                                    className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-xl transition-colors"
+                                    title="Kirim Langsung ke Lab (Sampel Rujukan)"
+                                  >
+                                    <Send size={18} />
+                                  </button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent className="max-w-md border-slate-200 shadow-xl rounded-2xl">
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle className="text-xl text-slate-800">
+                                      Kirim Sampel ke Lab?
+                                    </AlertDialogTitle>
+                                    <AlertDialogDescription className="text-slate-600 text-[15px] leading-relaxed">
+                                      Apakah sampel fisik untuk Registrasi{" "}
+                                      <strong className="text-emerald-700">
+                                        {item.no_reg}
+                                      </strong>{" "}
+                                      sudah lengkap dan siap dikirim?
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel className="font-bold border-slate-200">
+                                      Batal
+                                    </AlertDialogCancel>
+                                    <AlertDialogAction
+                                      onClick={() =>
+                                        handleSendToLab(item.id, item.no_reg)
+                                      }
+                                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                                    >
+                                      Ya, Teruskan
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
                             )}
 
                           <button
@@ -533,15 +597,44 @@ export default function RegistrationList({
                                 if (!canDelete) return null;
 
                                 return (
-                                  <button
-                                    onClick={() =>
-                                      handleDelete(item.id, item.no_reg)
-                                    }
-                                    className="p-2 text-red-500 hover:bg-red-50 rounded-xl transition-colors"
-                                    title="Hapus Registrasi"
-                                  >
-                                    <Trash2 size={18} />
-                                  </button>
+                                  <AlertDialog key={`delete-${item.id}`}>
+                                    <AlertDialogTrigger asChild>
+                                      <button
+                                        className="p-2 text-red-500 hover:bg-red-50 rounded-xl transition-colors"
+                                        title="Hapus Registrasi"
+                                      >
+                                        <Trash2 size={18} />
+                                      </button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent className="max-w-md border-slate-200 shadow-xl rounded-2xl">
+                                      <AlertDialogHeader>
+                                        <AlertDialogTitle className="text-xl text-slate-800">
+                                          Hapus Registrasi?
+                                        </AlertDialogTitle>
+                                        <AlertDialogDescription className="text-slate-600 text-[15px] leading-relaxed">
+                                          Apakah Anda yakin ingin menghapus data
+                                          registrasi{" "}
+                                          <strong className="text-red-600">
+                                            {item.no_reg}
+                                          </strong>
+                                          ? Tindakan ini tidak dapat dibatalkan.
+                                        </AlertDialogDescription>
+                                      </AlertDialogHeader>
+                                      <AlertDialogFooter>
+                                        <AlertDialogCancel className="font-bold border-slate-200">
+                                          Batal
+                                        </AlertDialogCancel>
+                                        <AlertDialogAction
+                                          onClick={() =>
+                                            handleDelete(item.id, item.no_reg)
+                                          }
+                                          className="bg-red-600 hover:bg-red-700 text-white font-bold"
+                                        >
+                                          Ya, Hapus
+                                        </AlertDialogAction>
+                                      </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                  </AlertDialog>
                                 );
                               })()}
                             </>

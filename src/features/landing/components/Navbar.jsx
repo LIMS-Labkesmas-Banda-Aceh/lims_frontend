@@ -112,7 +112,7 @@ export const Navbar = () => {
                 className="text-base font-bold text-[#07b8a3] flex items-center gap-2 py-3 border-b border-slate-50"
               >
                 <Search size={18} strokeWidth={2.5} />
-                Cek Status LHU
+                Cek Status
               </Link>
 
               <Link to="/login" onClick={closeMenu} className="mt-4 mb-2">

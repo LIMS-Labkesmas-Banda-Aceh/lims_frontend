@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import api from "../../../api/axios.js";
-import { toast } from "react-toastify";
+import { toast } from "@/components/ui/toast.jsx";
 import {
   Save,
   User,
@@ -30,7 +30,35 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import ExaminationSelector from "@/features/master-pemeriksaan/components/ExaminationSelector.jsx";
+
+// --- Helper Toast Adapter ---
+const showToast = (type, title, description) => {
+  if (typeof toast.add === "function") {
+    toast.add({
+      type,
+      title,
+      description,
+    });
+  } else {
+    toast({
+      variant: type === "error" ? "destructive" : "default",
+      title,
+      description,
+    });
+  }
+};
 
 // --- Reusable Form Components ---
 const FormInput = ({ label, icon: Icon, type = "text", ...props }) => (
@@ -187,7 +215,7 @@ export default function RegistrationForm({ onSuccess }) {
         }
       } catch (err) {
         console.error("Gagal load initial data", err);
-        toast.error("Gagal memuat data dari server");
+        showToast("error", "Gagal", "Gagal memuat data dari server");
       }
     };
     fetchInitialData();
@@ -290,7 +318,11 @@ export default function RegistrationForm({ onSuccess }) {
             };
           });
 
-          toast.success(`Data pasien lama ditemukan: ${patient.nama_pasien}`);
+          showToast(
+            "success",
+            "Pasien Ditemukan",
+            `Data pasien lama ditemukan: ${patient.nama_pasien}`,
+          );
         } else {
           setForm((prev) => ({
             ...prev,
@@ -301,7 +333,11 @@ export default function RegistrationForm({ onSuccess }) {
             alamat: "",
             no_kontak: "",
           }));
-          toast.info("Pasien belum terdaftar. Silakan isi manual.");
+          showToast(
+            "info",
+            "Informasi Pasien",
+            "Pasien belum terdaftar. Silakan isi manual.",
+          );
         }
       }
     } catch (error) {
@@ -344,7 +380,9 @@ export default function RegistrationForm({ onSuccess }) {
               no_kontak: patient.no_kontak || "",
             };
           });
-          toast.success(
+          showToast(
+            "success",
+            "Pasien Ditemukan",
             `Data pasien ditemukan dari No. RM: ${patient.nama_pasien}`,
           );
         }
@@ -395,33 +433,58 @@ export default function RegistrationForm({ onSuccess }) {
     return () => clearTimeout(timeoutId);
   }, [form.no_sampel_lab]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
+  // Validasi Awal Sebelum Buka Dialog / Submit
+  const validateForm = () => {
     if (form.nik && form.nik.length !== 16) {
-      toast.error("NIK harus berjumlah tepat 16 digit!");
-      return;
+      showToast(
+        "error",
+        "Validasi Gagal",
+        "NIK harus berjumlah tepat 16 digit!",
+      );
+      return false;
     }
 
     if (!isSampleIdAvailable) {
-      toast.error("Nomor Sampel Lab sudah digunakan! Ganti nomor urut start.");
-      return;
+      showToast(
+        "error",
+        "Validasi Gagal",
+        "Nomor Sampel Lab sudah digunakan! Ganti nomor urut start.",
+      );
+      return false;
     }
 
     if (checkingSampleId) {
-      toast.info("Sedang memverifikasi nomor sampel...");
-      return;
+      showToast(
+        "info",
+        "Verifikasi Sampel",
+        "Sedang memverifikasi nomor sampel...",
+      );
+      return false;
     }
 
     if (selectedItems.length === 0) {
-      toast.warning("Mohon pilih minimal satu jenis pemeriksaan");
-      return;
+      showToast(
+        "error",
+        "Validasi Gagal",
+        "Mohon pilih minimal satu jenis pemeriksaan",
+      );
+      return false;
     }
 
     if (!baseSequence || baseSequence === "") {
-      toast.warning("Mohon isi Nomor Start Urutan Sampel");
-      return;
+      showToast(
+        "error",
+        "Validasi Gagal",
+        "Mohon isi Nomor Start Urutan Sampel",
+      );
+      return false;
     }
+
+    return true;
+  };
+
+  const handleSubmit = async () => {
+    if (!validateForm()) return;
 
     const payload = {
       ...form,
@@ -435,7 +498,7 @@ export default function RegistrationForm({ onSuccess }) {
     try {
       setLoading(true);
       await api.post("/registrations", payload);
-      toast.success("Registrasi berhasil dibuat!");
+      showToast("success", "Berhasil", "Registrasi berhasil dibuat!");
       if (onSuccess) onSuccess();
 
       const [seqRes, rmRes] = await Promise.all([
@@ -467,7 +530,11 @@ export default function RegistrationForm({ onSuccess }) {
       setSelectedItems([]);
     } catch (error) {
       console.error(error);
-      toast.error(error.response?.data?.message || "Gagal menyimpan data");
+      showToast(
+        "error",
+        "Gagal",
+        error.response?.data?.message || "Gagal menyimpan data",
+      );
     } finally {
       setLoading(false);
     }
@@ -575,7 +642,7 @@ export default function RegistrationForm({ onSuccess }) {
           )}
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-10">
+        <form onSubmit={(e) => e.preventDefault()} className="space-y-10">
           {/* IDENTITAS PASIEN */}
           <div>
             <h3 className="text-base font-bold text-[#07b8a3] mb-4 flex items-center gap-2">
@@ -658,7 +725,6 @@ export default function RegistrationForm({ onSuccess }) {
                 placeholder="Nama sesuai KTP"
               />
               <div className="grid grid-cols-2 gap-3">
-                {/* === PENERAPAN FORM DATE PICKER SHADCN === */}
                 <FormDatePicker
                   label="Tgl Lahir"
                   value={form.tgl_lahir}
@@ -716,7 +782,6 @@ export default function RegistrationForm({ onSuccess }) {
             </h3>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* REUSABLE Examinationselecter */}
               <div className="lg:col-span-2">
                 <ExaminationSelector
                   masterData={masterPemeriksaan}
@@ -890,23 +955,59 @@ export default function RegistrationForm({ onSuccess }) {
             </div>
           </div>
 
+          {/* TOMBOL SUBMIT DENGAN ALERT DIALOG */}
           <div className="flex justify-end items-center gap-4 pt-6 border-t border-slate-100">
-            <Button
-              type="submit"
-              disabled={loading}
-              className="bg-[#07b8a3] hover:bg-[#058172] text-white px-8 h-12 rounded-xl font-bold text-sm shadow-md transition-all w-full md:w-auto"
-            >
-              {loading ? (
-                <>
-                  <Loader2 size={18} className="animate-spin mr-2" /> Menyimpan
-                  Data...
-                </>
-              ) : (
-                <>
-                  <Save size={18} className="mr-2" /> Simpan Registrasi Final
-                </>
-              )}
-            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  type="button"
+                  disabled={loading}
+                  onClick={(e) => {
+                    if (!validateForm()) {
+                      e.preventDefault();
+                    }
+                  }}
+                  className="bg-[#07b8a3] hover:bg-[#058172] text-white px-8 h-12 rounded-xl font-bold text-sm shadow-md transition-all w-full md:w-auto"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin mr-2" />{" "}
+                      Menyimpan Data...
+                    </>
+                  ) : (
+                    <>
+                      <Save size={18} className="mr-2" /> Simpan Registrasi
+                      Final
+                    </>
+                  )}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent className="max-w-md border-slate-200 shadow-xl rounded-2xl">
+                <AlertDialogHeader>
+                  <AlertDialogTitle className="text-xl text-slate-800">
+                    Konfirmasi Registrasi Pasien
+                  </AlertDialogTitle>
+                  <AlertDialogDescription className="text-slate-600 text-[15px] leading-relaxed">
+                    Apakah Anda yakin data pasien{" "}
+                    <strong className="text-slate-900">
+                      {form.nama_pasien || "tanpa nama"}
+                    </strong>{" "}
+                    dan rincian item pemeriksaan yang dipilih sudah benar?
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel className="font-bold border-slate-200">
+                    Batal
+                  </AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleSubmit}
+                    className="bg-[#07b8a3] hover:bg-[#058172] text-white font-bold"
+                  >
+                    Ya, Simpan Registrasi
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </form>
       </CardContent>

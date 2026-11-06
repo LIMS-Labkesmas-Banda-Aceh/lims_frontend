@@ -24,7 +24,6 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-// Import fungsi toast dengan metode .add() langsung dari toast.jsx
 import { toast } from "@/components/ui/toast";
 
 // --- ANIMATION VARIANTS ---
@@ -355,7 +354,7 @@ export default function PublicTracking() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full h-12 md:h-14 bg-[#07b8a3] hover:bg-hover text-white rounded-2xl font-bold text-base md:text-lg shadow-lg shadow-[#07b8a3]/20 transition-all flex items-center justify-center gap-2"
+                className="w-full h-12 md:h-14 bg-[#07b8a3] hover:bg-hover text-white font-bold text-base md:text-lg shadow-lg shadow-[#07b8a3]/20 transition-all flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <Loader2 className="animate-spin" size={22} />
@@ -486,7 +485,6 @@ export default function PublicTracking() {
                   <AlertCircle className="h-4 w-4" />
                   <AlertTitle>Pencarian Gagal</AlertTitle>
                   <AlertDescription>
-                    {/* Pesan ini menangkap statik jika blok CATCH gagal melempar toast, tapi utamanya toast.add() di atas sudah mewakili */}
                     Data tidak ditemukan. Pastikan No. Registrasi dan NIK benar.
                   </AlertDescription>
                 </Alert>

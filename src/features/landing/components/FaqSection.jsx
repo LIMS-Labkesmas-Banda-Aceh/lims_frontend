@@ -13,22 +13,32 @@ const faqData = [
   {
     question: "Apa itu LIMS Labkesmas Banda Aceh?",
     answer:
-      "LIMS (Laboratory Information Management System) merupakan sistem digital yang digunakan untuk membantu pengelolaan proses laboratorium mulai dari penerimaan sampel, pemeriksaan, hingga penerbitan laporan hasil uji.",
+      "LIMS (Laboratory Information Management System) adalah sistem layanan digital terpadu milik BLKM Banda Aceh. Sistem ini dirancang untuk mempermudah pelayanan laboratorium mulai dari proses pendaftaran, pelacakan status sampel, hingga penerbitan hasil pengujian secara elektronik.",
   },
   {
-    question: "Siapa yang dapat menggunakan sistem LIMS?",
+    question: "Bagaimana cara mengecek status sampel saya?",
     answer:
-      "Sistem LIMS digunakan oleh petugas internal laboratorium untuk mengelola proses pemeriksaan. Masyarakat atau pengguna eksternal dapat menggunakan fitur tertentu seperti tracking sampel.",
+      "Anda dapat dengan mudah memantau progres pengujian dengan mengunjungi menu 'Cek Status' di website ini. Cukup masukkan Nomor Registrasi dan NIK Anda, lalu sistem akan menampilkan status sampel secara real-time.",
   },
   {
-    question: "Bagaimana cara melakukan tracking sampel?",
+    question: "Bagaimana cara mendapatkan dokumen hasil uji (LHU)?",
     answer:
-      "Pengguna dapat memasukkan nomor sampel melalui fitur Tracking Sampel untuk melihat status proses pemeriksaan laboratorium.",
+      "Sangat mudah! Setelah pengujian selesai dan divalidasi oleh dokter, Laporan Hasil Uji (LHU) berformat digital (PDF) akan dikirimkan secara otomatis ke nomor WhatsApp yang Anda daftarkan. Anda juga selalu bisa mengunduh ulang dokumen tersebut kapan saja melalui halaman 'Cek Status' di website ini.",
   },
   {
-    question: "Bagaimana mendapatkan hasil pemeriksaan?",
+    question: "Berapa lama proses pengujian laboratorium berlangsung?",
     answer:
-      "Hasil pemeriksaan dapat diperoleh melalui dokumen Laporan Hasil Uji (LHU) yang diterbitkan oleh laboratorium setelah proses validasi selesai pada halaman tracking.",
+      "Waktu pengujian sangat bergantung pada jenis layanan dan parameter uji yang Anda pilih (misalnya tes darah, uji air, atau mikrobiologi). Anda dapat melihat progres langkah demi langkah secara transparan melalui fitur pelacakan di website kami.",
+  },
+  {
+    question: "Apakah data dan dokumen LHU saya aman?",
+    answer:
+      "Tentu saja. Privasi dan rekam medis Anda adalah prioritas kami. Laporan Hasil Uji (LHU) hanya dapat diakses dan diunduh oleh Anda dengan menggunakan kombinasi otorisasi ganda, yaitu Nomor Registrasi dan NIK yang valid.",
+  },
+  {
+    question: "Siapa saja yang dapat menggunakan layanan sistem ini?",
+    answer:
+      "Sistem operasional utama digunakan oleh para analis, dokter, dan petugas laboratorium BLKM Banda Aceh. Sementara itu, fasilitas antarmuka publik (website ini) disediakan khusus untuk pasien dan masyarakat umum agar lebih mudah mengakses layanan kami tanpa harus datang kembali ke lokasi pengambilan hasil.",
   },
 ];
 

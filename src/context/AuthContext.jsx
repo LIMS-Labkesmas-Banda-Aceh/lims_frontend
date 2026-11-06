@@ -7,7 +7,7 @@ import {
   useCallback,
 } from "react";
 import api from "../api/axios";
-import { toast } from "react-toastify";
+import { toast } from "@/components/ui/toast";
 import PropTypes from "prop-types";
 
 const AuthContext = createContext(null);
@@ -37,7 +37,16 @@ export const AuthProvider = ({ children }) => {
   const logout = useCallback((reason = "Berhasil logout") => {
     localStorage.removeItem("token");
     setUser(null);
-    toast.info(reason);
+
+    toast.add?.({
+      type: "info",
+      title: "Logout",
+      description: reason,
+    }) ||
+      toast({
+        title: "Informasi",
+        description: reason,
+      });
 
     if (window.location.pathname !== "/login") {
       window.location.href = "/login";
@@ -51,7 +60,19 @@ export const AuthProvider = ({ children }) => {
 
       localStorage.setItem("token", token);
       setUser(user);
-      toast.success(`Selamat datang, ${user.fullname}!`);
+      if (typeof toast.add === "function") {
+        toast.add({
+          type: "success",
+          title: "Berhasil Log In",
+          description: `Selamat datang, ${user.fullname}!`,
+        });
+      } else {
+        toast({
+          title: "Berhasil Log In",
+          description: `Selamat datang, ${user.fullname}!`,
+        });
+      }
+
       return { success: true };
     } catch (error) {
       const errorMessage =

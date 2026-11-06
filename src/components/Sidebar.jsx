@@ -40,10 +40,32 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 function SidebarDevButton({ label }) {
   const handleClick = () => {
-    toast.info(`Fitur ${label} sedang dalam masa pengembangan 🚀`);
+    if (typeof toast.add === "function") {
+      toast.add({
+        type: "info",
+        title: "Informasi",
+        description: `Fitur ${label} sedang dalam masa pengembangan 🚀`,
+      });
+    } else {
+      toast({
+        title: "Informasi",
+        description: `Fitur ${label} sedang dalam masa pengembangan 🚀`,
+      });
+    }
   };
   return (
     <button
@@ -63,12 +85,11 @@ export default function Sidebar({
   setView,
   isMobileOpen,
   setIsMobileOpen,
-  isSidebarCollapsed, // <--- DIAMBIL DARI PROPS
-  setIsSidebarCollapsed, // <--- DIAMBIL DARI PROPS
+  isSidebarCollapsed,
+  setIsSidebarCollapsed,
 }) {
   const { user, logout, hasRole } = useAuth();
   const [userInstalasiName, setUserInstalasiName] = useState("");
-  // const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false); <--- HAPUS BARIS INI (Sudah digantikan oleh props di atas)
 
   const displayRoles = user?.roles?.length
     ? user.roles.join(", ").toUpperCase()
@@ -103,10 +124,6 @@ export default function Sidebar({
     fetchMyInstalasi();
   }, [user, hasRole]);
 
-  const handleLogout = () => {
-    if (confirm("Yakin ingin keluar?")) logout();
-  };
-
   const handleOpenProfile = () => {
     setProfileForm({
       username: user?.username || "",
@@ -126,13 +143,40 @@ export default function Sidebar({
       };
       if (profileForm.password) payload.password = profileForm.password;
       await api.put("/users/profile", payload);
-      toast.success("Profil berhasil diperbarui. Halaman akan dimuat ulang.");
+
+      if (typeof toast.add === "function") {
+        toast.add({
+          type: "success",
+          title: "Berhasil",
+          description: "Profil berhasil diperbarui. Halaman akan dimuat ulang.",
+        });
+      } else {
+        toast({
+          title: "Berhasil",
+          description: "Profil berhasil diperbarui. Halaman akan dimuat ulang.",
+        });
+      }
+
       setIsProfileModalOpen(false);
       setTimeout(() => {
         window.location.reload();
       }, 1500);
     } catch (error) {
-      toast.error(error.response?.data?.message || "Gagal memperbarui profil");
+      const errMsg =
+        error.response?.data?.message || "Gagal memperbarui profil";
+      if (typeof toast.add === "function") {
+        toast.add({
+          type: "error",
+          title: "Gagal",
+          description: errMsg,
+        });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Gagal",
+          description: errMsg,
+        });
+      }
     } finally {
       setIsSubmittingProfile(false);
     }
@@ -450,13 +494,38 @@ export default function Sidebar({
                 </span>
               </div>
             </div>
-            <button
-              onClick={handleLogout}
-              className="p-2 rounded-xl text-slate-400 hover:bg-white hover:text-red-500 hover:shadow-sm transition-all duration-200 shrink-0"
-              title="Keluar Aplikasi"
-            >
-              <LogOut size={18} strokeWidth={2.5} />
-            </button>
+
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <button
+                  className="p-2 rounded-xl text-slate-400 hover:bg-white hover:text-red-500 hover:shadow-sm transition-all duration-200 shrink-0"
+                  title="Keluar Aplikasi"
+                >
+                  <LogOut size={18} strokeWidth={2.5} />
+                </button>
+              </AlertDialogTrigger>
+              <AlertDialogContent className="max-w-md border-slate-200 shadow-xl rounded-2xl">
+                <AlertDialogHeader>
+                  <AlertDialogTitle className="text-xl text-slate-800">
+                    Konfirmasi Log Out
+                  </AlertDialogTitle>
+                  <AlertDialogDescription className="text-slate-600 text-[15px] leading-relaxed">
+                    Apakah Anda yakin ingin keluar dari aplikasi LIMS?
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel className="font-bold border-slate-200">
+                    Batal
+                  </AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => logout()}
+                    className="bg-red-600 hover:bg-red-700 text-white font-bold"
+                  >
+                    Ya, Keluar
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
           <p className="text-[10px] text-slate-400 mt-3 text-center">
             &copy; 2026 LIMS BLKM Banda Aceh

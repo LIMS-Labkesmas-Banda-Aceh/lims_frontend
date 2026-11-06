@@ -1,7 +1,5 @@
-// src/features/lab/components/ResultInputModal.jsx
-
 import React, { useState, useEffect } from "react";
-import { toast } from "react-toastify";
+import { toast } from "@/components/ui/toast";
 import {
   X,
   Save,
@@ -17,6 +15,37 @@ import {
   saveSpesimenAndKondisi,
   saveAllTestResultsSequential,
 } from "../service/labService";
+
+// --- Shadcn Components ---
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
+// Helper Toast Adapter
+const showToast = (type, title, description) => {
+  if (typeof toast.add === "function") {
+    toast.add({
+      type,
+      title,
+      description,
+    });
+  } else {
+    toast({
+      variant: type === "error" ? "destructive" : "default",
+      title,
+      description,
+    });
+  }
+};
 
 export default function ResultInputModal({
   registrationId,
@@ -54,7 +83,7 @@ export default function ResultInputModal({
         }
       } catch (e) {
         console.error("Error fetching modal data:", e);
-        toast.error("Gagal memuat detail data pemeriksaan");
+        showToast("error", "Gagal", "Gagal memuat detail data pemeriksaan");
       } finally {
         setLoading(false);
       }
@@ -70,39 +99,48 @@ export default function ResultInputModal({
     );
   };
 
-  const handleSaveAll = async () => {
+  const validateInputs = () => {
     if (!jenisSpesimen || !jenisSpesimen.trim()) {
-      toast.warning("Jenis Spesimen / Sampel wajib diisi!");
-      return;
+      showToast("info", "Peringatan", "Jenis Spesimen / Sampel wajib diisi!");
+      return false;
     }
 
     if (!kondisiSampel || !kondisiSampel.trim()) {
-      toast.warning("Kondisi Sampel wajib diisi!");
-      return;
+      showToast("info", "Peringatan", "Kondisi Sampel wajib diisi!");
+      return false;
     }
 
-    const isConfirmed = window.confirm(
-      `Apakah Anda yakin ingin menyimpan ${tests.length} hasil tes ini? \n\nPastikan data sudah benar karena akan diverifikasi.`,
-    );
-    if (!isConfirmed) return;
+    return true;
+  };
+
+  const handleSaveAll = async () => {
+    if (!validateInputs()) return;
 
     try {
       setSaving(true);
 
-      // 1. Simpan Spesimen & Kondisi Sampel
+      // Simpan Spesimen & Kondisi Sampel
       await saveSpesimenAndKondisi(registrationId, {
         jenis_spesimen: jenisSpesimen.trim(),
         kondisi_sampel: kondisiSampel.trim(),
       });
 
-      // 2. Simpan Seluruh Hasil Tes secara berurutan
+      // Simpan Seluruh Hasil Tes secara berurutan
       await saveAllTestResultsSequential(tests);
 
-      toast.success("Semua hasil berhasil disimpan & disinkronisasi!");
+      showToast(
+        "success",
+        "Berhasil",
+        "Semua hasil berhasil disimpan & disinkronisasi!",
+      );
       onClose(true);
     } catch (e) {
       console.error("Error batch saving:", e);
-      toast.error("Gagal menyimpan beberapa data. Silakan coba lagi.");
+      showToast(
+        "error",
+        "Gagal Simpan",
+        "Gagal menyimpan beberapa data. Silakan coba lagi.",
+      );
     } finally {
       setSaving(false);
     }
@@ -227,7 +265,7 @@ export default function ResultInputModal({
           )}
         </div>
 
-        {/* FOOTER */}
+        {/* FOOTER WITH ALERT DIALOG */}
         <div className="p-5 border-t border-gray-200 bg-gray-50 flex justify-between items-center">
           <div className="text-xs text-gray-600 font-medium flex items-center gap-1.5 bg-white px-3 py-2 rounded-lg border border-gray-200 shadow-sm">
             <AlertCircle size={14} className="text-red-500" />
@@ -241,21 +279,56 @@ export default function ResultInputModal({
             >
               Batal
             </button>
-            <button
-              onClick={handleSaveAll}
-              disabled={saving || loading || tests.length === 0}
-              className="bg-cyan-600 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-cyan-700 shadow-md shadow-cyan-600/20 hover:shadow-cyan-600/30 transition-all flex items-center gap-2 disabled:opacity-50"
-            >
-              {saving ? (
-                <>
-                  <Loader2 className="animate-spin" size={18} /> Menyimpan...
-                </>
-              ) : (
-                <>
-                  <Save size={18} /> Simpan Semua
-                </>
-              )}
-            </button>
+
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    if (!validateInputs()) {
+                      e.preventDefault();
+                    }
+                  }}
+                  disabled={saving || loading || tests.length === 0}
+                  className="bg-cyan-600 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-cyan-700 shadow-md shadow-cyan-600/20 hover:shadow-cyan-600/30 transition-all flex items-center gap-2 disabled:opacity-50"
+                >
+                  {saving ? (
+                    <>
+                      <Loader2 className="animate-spin" size={18} />{" "}
+                      Menyimpan...
+                    </>
+                  ) : (
+                    <>
+                      <Save size={18} /> Simpan Semua
+                    </>
+                  )}
+                </button>
+              </AlertDialogTrigger>
+              <AlertDialogContent className="max-w-md border-slate-200 shadow-xl rounded-2xl">
+                <AlertDialogHeader>
+                  <AlertDialogTitle className="text-xl text-slate-800">
+                    Konfirmasi Simpan Hasil Lab
+                  </AlertDialogTitle>
+                  <AlertDialogDescription className="text-slate-600 text-[15px] leading-relaxed">
+                    Apakah Anda yakin ingin menyimpan{" "}
+                    <strong>{tests.length}</strong> hasil tes untuk Sampel{" "}
+                    <strong className="text-cyan-700">{noSampel}</strong>?
+                    Pastikan data sudah benar karena akan diverifikasi.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel className="font-bold border-slate-200">
+                    Batal
+                  </AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleSaveAll}
+                    className="bg-cyan-600 hover:bg-cyan-700 text-white font-bold"
+                  >
+                    Ya, Simpan Semua
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </div>
       </div>

@@ -5,6 +5,7 @@ import { ServicesSection } from "../components/ServicesSection";
 import { ProfileSection } from "../components/ProfileSection";
 import { FaqSection } from "../components/FaqSection";
 import { Footer } from "../components/Footer";
+import AlurLayanan from "../components/AlurLayanan";
 
 export default function LandingPage() {
   return (
@@ -12,6 +13,7 @@ export default function LandingPage() {
       <Navbar />
       <HeroSection />
       <ServicesSection />
+      <AlurLayanan />
       <FaqSection />
       <ProfileSection />
       <Footer />

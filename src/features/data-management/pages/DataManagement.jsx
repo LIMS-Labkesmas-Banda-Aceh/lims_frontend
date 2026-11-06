@@ -13,7 +13,7 @@ import { exportToExcel, handleGeneratePDF } from "../utils/exportServices";
 
 // Modals Eksternal
 import LHUPrintTemplate from "../../../components/LHUPrintTemplate";
-import ResultInputModal from "../../../components/ResultInputModal";
+import ResultInputModal from "../../lab/components/ResultInputModal.jsx";
 import UploadLhuModal from "../../../components/UploadLhuModal";
 
 export default function DataManagementPage({ onRefreshStats }) {

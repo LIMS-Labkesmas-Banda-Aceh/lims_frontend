@@ -1,5 +1,3 @@
-// src/pages/ValidationQueue.jsx
-
 import React, { useState, useEffect, useMemo } from "react";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
@@ -31,15 +29,45 @@ import {
   Layers,
   CheckCheck,
 } from "lucide-react";
-import { toast } from "react-toastify";
+import { toast } from "@/components/ui/toast";
 import { getDisplayRefRange, smartAnalyzeResult } from "../utils/testAnalyzer";
+
+// --- Shadcn UI Components ---
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
+// Helper Adapter Toast untuk Shadcn UI
+const showToast = (type, title, description) => {
+  if (typeof toast.add === "function") {
+    toast.add({
+      type,
+      title,
+      description,
+    });
+  } else {
+    toast({
+      variant: type === "error" ? "destructive" : "default",
+      title,
+      description,
+    });
+  }
+};
 
 export default function ValidationQueue({ onRefreshStats }) {
   const { user } = useAuth();
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
-  const [activeTab, setActiveTab] = useState("pending"); // 'pending' (selesai_uji) | 'completed' (selesai)
+  const [activeTab, setActiveTab] = useState("pending");
   const [previewData, setPreviewData] = useState(null);
   const [processingAcc, setProcessingAcc] = useState(false);
 
@@ -86,7 +114,7 @@ export default function ValidationQueue({ onRefreshStats }) {
       }
     } catch (error) {
       console.error("Error fetching validation data:", error);
-      toast.error("Gagal memuat data validasi");
+      showToast("error", "Gagal", "Gagal memuat data validasi");
     } finally {
       setTimeout(() => setLoading(false), 300);
     }
@@ -145,7 +173,7 @@ export default function ValidationQueue({ onRefreshStats }) {
   const totalPages = Math.ceil(processedData.length / itemsPerPage) || 1;
 
   const handleOpenPreview = async (id) => {
-    const toastId = toast.loading("Memuat rincian data...");
+    showToast("info", "Memuat Data", "Memuat rincian data...");
     try {
       const regRes = await api.get(`/registrations/${id}`);
       const testRes = await api.get(`/registrations/${id}/tests`);
@@ -155,16 +183,10 @@ export default function ValidationQueue({ onRefreshStats }) {
           ...regRes.data.data,
           tests: testRes.data.data,
         });
-        toast.dismiss(toastId);
       }
     } catch (error) {
       console.error(error);
-      toast.update(toastId, {
-        render: "Gagal memuat detail data",
-        type: "error",
-        isLoading: false,
-        autoClose: 3000,
-      });
+      showToast("error", "Gagal", "Gagal memuat detail data");
     }
   };
 
@@ -180,7 +202,7 @@ export default function ValidationQueue({ onRefreshStats }) {
 
   const handleSaveEdit = async (testId) => {
     if (!editValue || editValue.trim() === "") {
-      toast.warning("Nilai tidak boleh kosong");
+      showToast("info", "Peringatan", "Nilai tidak boleh kosong");
       return;
     }
 
@@ -191,7 +213,7 @@ export default function ValidationQueue({ onRefreshStats }) {
       });
 
       if (res.data.success) {
-        toast.success("Hasil berhasil diperbarui");
+        showToast("success", "Berhasil", "Hasil berhasil diperbarui");
         setPreviewData((prev) => ({
           ...prev,
           tests: prev.tests.map((t) =>
@@ -202,7 +224,7 @@ export default function ValidationQueue({ onRefreshStats }) {
       }
     } catch (error) {
       console.error("Error update test:", error);
-      toast.error("Gagal mengupdate hasil");
+      showToast("error", "Gagal", "Gagal mengupdate hasil");
     } finally {
       setIsSavingEdit(false);
     }
@@ -211,7 +233,7 @@ export default function ValidationQueue({ onRefreshStats }) {
   const handleApprove = async () => {
     if (!previewData) return;
     if (editingTestId) {
-      toast.warning("Selesaikan edit data terlebih dahulu");
+      showToast("info", "Peringatan", "Selesaikan edit data terlebih dahulu");
       return;
     }
 
@@ -219,7 +241,11 @@ export default function ValidationQueue({ onRefreshStats }) {
     try {
       const res = await api.put(`/registrations/${previewData.id}/finalize`);
       if (res.data.success) {
-        toast.success("Data berhasil di-ACC Final. LHU siap dicetak.");
+        showToast(
+          "success",
+          "ACC Final Berhasil",
+          "Data berhasil di-ACC Final. LHU siap dicetak.",
+        );
       }
 
       setPreviewData(null);
@@ -227,7 +253,11 @@ export default function ValidationQueue({ onRefreshStats }) {
       if (onRefreshStats) onRefreshStats();
     } catch (error) {
       console.error(error);
-      toast.error(error.response?.data?.message || "Gagal memproses data");
+      showToast(
+        "error",
+        "Gagal",
+        error.response?.data?.message || "Gagal memproses data",
+      );
     } finally {
       setProcessingAcc(false);
     }
@@ -812,7 +842,7 @@ export default function ValidationQueue({ onRefreshStats }) {
               </div>
             )}
 
-            {/* FOOTER MODAL */}
+            {/* FOOTER MODAL WITH ALERT DIALOG FOR APPROVE */}
             <div className="p-5 border-t border-gray-100 bg-gray-50 flex justify-between items-center shrink-0">
               <div className="text-xs text-gray-500 font-medium flex items-center gap-1.5 bg-white px-3 py-2 rounded-lg border border-gray-200 shadow-sm">
                 {previewData.status === "selesai_uji" ? (
@@ -843,22 +873,50 @@ export default function ValidationQueue({ onRefreshStats }) {
                 </button>
 
                 {previewData.status === "selesai_uji" && (
-                  <button
-                    onClick={handleApprove}
-                    disabled={processingAcc || editingTestId !== null}
-                    className="px-6 py-2.5 rounded-xl text-white font-bold text-sm transition-all flex items-center gap-2 disabled:opacity-70 bg-gradient-to-r from-blue-600 to-cyan-600 hover:shadow-blue-200"
-                  >
-                    {processingAcc ? (
-                      <>
-                        <Loader2 className="animate-spin" size={16} />{" "}
-                        Memproses...
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle2 size={18} /> ACC Final & Terbitkan LHU
-                      </>
-                    )}
-                  </button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <button
+                        disabled={processingAcc || editingTestId !== null}
+                        className="px-6 py-2.5 rounded-xl text-white font-bold text-sm transition-all flex items-center gap-2 disabled:opacity-70 bg-gradient-to-r from-blue-600 to-cyan-600 hover:shadow-blue-200"
+                      >
+                        {processingAcc ? (
+                          <>
+                            <Loader2 className="animate-spin" size={16} />{" "}
+                            Memproses...
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 size={18} /> ACC Final & Terbitkan LHU
+                          </>
+                        )}
+                      </button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent className="max-w-md border-slate-200 shadow-xl rounded-2xl">
+                      <AlertDialogHeader>
+                        <AlertDialogTitle className="text-xl text-slate-800">
+                          ACC Final & Terbitkan LHU?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription className="text-slate-600 text-[15px] leading-relaxed">
+                          Apakah Anda yakin data hasil uji untuk pasien{" "}
+                          <strong className="text-slate-900">
+                            {previewData.nama_pasien}
+                          </strong>{" "}
+                          sudah sesuai dan siap untuk diterbitkan secara resmi?
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel className="font-bold border-slate-200">
+                          Batal
+                        </AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={handleApprove}
+                          className="bg-blue-600 hover:bg-blue-700 text-white font-bold"
+                        >
+                          Ya, ACC & Terbitkan
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 )}
               </div>
             </div>
