@@ -37,7 +37,7 @@ import DataManagement from "../features/data-management/pages/DataManagement";
 import ValidationQueue from "./ValidationQueue";
 import SamplerQueue from "../features/sampling/pages/SamplingPage";
 import FinanceDashboard from "../features/keuangan/pages/FinanceDashboard";
-import SystemSettings from "../components/SystemSettings";
+import SystemSettings from "./SystemSettings";
 import LogsPage from "../features/auditlogs/pages/LogsPage";
 
 const StatCard = ({ title, value, icon: Icon, colorClass, subtext }) => (

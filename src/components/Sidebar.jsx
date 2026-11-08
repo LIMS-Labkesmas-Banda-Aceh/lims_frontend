@@ -440,18 +440,7 @@ export default function Sidebar({
                   Management
                 </div>
               </button>
-              <button
-                onClick={() => {
-                  setView("settings");
-                  if (window.innerWidth < 768) setIsMobileOpen(false);
-                }}
-                className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${currentView === "settings" ? "bg-[#07b8a3]/10 text-[#07b8a3] shadow-sm" : "text-slate-500 hover:bg-slate-50"}`}
-              >
-                <div className="flex items-center gap-3">
-                  <Settings size={20} className="text-slate-400" /> Pengaturan
-                  Sistem
-                </div>
-              </button>
+
               <button
                 onClick={() => {
                   setView("logs");
@@ -469,6 +458,18 @@ export default function Sidebar({
                     }
                   />{" "}
                   Logs & Aktivitas
+                </div>
+              </button>
+              <button
+                onClick={() => {
+                  setView("settings");
+                  if (window.innerWidth < 768) setIsMobileOpen(false);
+                }}
+                className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${currentView === "settings" ? "bg-[#07b8a3]/10 text-[#07b8a3] shadow-sm" : "text-slate-500 hover:bg-slate-50"}`}
+              >
+                <div className="flex items-center gap-3">
+                  <Settings size={20} className="text-slate-400" /> Pengaturan
+                  Sistem
                 </div>
               </button>
             </>

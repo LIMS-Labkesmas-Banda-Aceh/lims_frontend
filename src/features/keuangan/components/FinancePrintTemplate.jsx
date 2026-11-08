@@ -1,15 +1,17 @@
 import React from "react";
 import logoLabkesmas from "../../../assets/logo.svg";
+import QRCode from "react-qr-code";
 
 export default function FinancePrintTemplate({
   financeData,
   periodLabel = "-",
   formatRupiah = (val) => val,
+  currentUser,
 }) {
-  // recentData adalah Array, jika tidak fallback ke []
   const dataToPrint = Array.isArray(financeData?.recentData)
     ? financeData.recentData
     : [];
+
   if (!financeData) return null;
 
   // Hitung Total
@@ -26,6 +28,28 @@ export default function FinancePrintTemplate({
     const d = new Date(dateString);
     return isNaN(d.getTime()) ? "-" : d.toLocaleDateString("id-ID");
   };
+
+  const printDate = new Date().toLocaleDateString("id-ID");
+  const printedBy = currentUser?.fullname || "Petugas Kasir";
+
+  // Cek apakah user memiliki role 'kasir' dengan aman
+  const userRoles = Array.isArray(currentUser?.roles)
+    ? currentUser.roles
+    : currentUser?.role
+      ? [currentUser.role]
+      : [];
+
+  const isKasir = userRoles.includes("kasir");
+  const jabatanText = isKasir ? "Pengelola PNBP" : "Admin";
+  // ============================================
+
+  // Data yang akan muncul jika QR Code di-scan
+  const qrData = JSON.stringify({
+    Dokumen: "Laporan Keuangan PNBP",
+    Periode: periodLabel,
+    TanggalCetak: new Date().toLocaleString("id-ID"),
+    DicetakOleh: printedBy,
+  });
 
   return (
     <div className="hidden print:block print-content-padding">
@@ -56,14 +80,7 @@ export default function FinancePrintTemplate({
           <p>
             Periode: <strong>{periodLabel}</strong>
           </p>
-          <p>
-            Tanggal Cetak:{" "}
-            {new Date().toLocaleDateString("id-ID", {
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })}
-          </p>
+          <p>Tanggal Cetak: {printDate}</p>
         </div>
       </div>
 
@@ -145,14 +162,25 @@ export default function FinancePrintTemplate({
         </tfoot>
       </table>
 
-      {/* TANDA TANGAN */}
+      {/* TANDA TANGAN DENGAN QR CODE */}
       <div className="flex justify-end mt-12 text-sm text-center break-inside-avoid">
-        <div className="w-64">
-          <p>Banda Aceh, {new Date().toLocaleDateString("id-ID")}</p>
-          <p className="mb-16">Pengelola Keuangan</p>
-          <p className="font-bold underline">
-            (.......................................)
-          </p>
+        <div className="flex flex-col items-center justify-center text-center w-64">
+          <p>Banda Aceh, {printDate}</p>
+          <p>{jabatanText}</p>
+
+          <div className="py-2">
+            <QRCode
+              value={qrData}
+              size={80}
+              level="M"
+              style={{ height: "auto", maxWidth: "100%", width: "100%" }}
+            />
+          </div>
+
+          <span className="text-[9px] text-gray-400 mb-1 block">
+            Dokumen ini ditandatangani secara elektronik
+          </span>
+          <p className="font-bold underline">{printedBy}</p>
         </div>
       </div>
     </div>

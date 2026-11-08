@@ -23,6 +23,8 @@ import RegistrationPage from "./features/registration/pages/RegistrationMainPage
 import RegistrationEdit from "./features/registration/components/RegistrationEdit";
 import LogsPage from "./features/auditlogs/pages/LogsPage";
 
+import ValidationQueue from "@/pages/ValidationQueue";
+
 // Import Konfigurasi Role Access
 import { ROLE_PAGE_ACCESS } from "./config/roleAccess";
 
@@ -123,6 +125,15 @@ function App() {
             element={
               <ProtectedRoute>
                 <RegistrationEdit />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/validation"
+            element={
+              <ProtectedRoute>
+                <ValidationQueue />
               </ProtectedRoute>
             }
           />

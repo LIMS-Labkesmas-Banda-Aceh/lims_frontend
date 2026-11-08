@@ -63,7 +63,10 @@ const showToast = (type, title, description) => {
 };
 
 export default function ValidationQueue({ onRefreshStats }) {
-  const { user } = useAuth();
+  const { user, hasRole, isReadOnly: isReadOnlyManager } = useAuth();
+
+  const canValidate = hasRole("validator", "admin") && !isReadOnlyManager;
+
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -191,6 +194,14 @@ export default function ValidationQueue({ onRefreshStats }) {
   };
 
   const handleStartEdit = (test) => {
+    if (!canValidate) {
+      showToast(
+        "error",
+        "Akses Ditolak",
+        "Anda tidak memiliki hak untuk mengedit hasil",
+      );
+      return;
+    }
     setEditingTestId(test.id);
     setEditValue(test.nilai);
   };
@@ -201,6 +212,7 @@ export default function ValidationQueue({ onRefreshStats }) {
   };
 
   const handleSaveEdit = async (testId) => {
+    if (!canValidate) return;
     if (!editValue || editValue.trim() === "") {
       showToast("info", "Peringatan", "Nilai tidak boleh kosong");
       return;
@@ -231,6 +243,14 @@ export default function ValidationQueue({ onRefreshStats }) {
   };
 
   const handleApprove = async () => {
+    if (!canValidate) {
+      showToast(
+        "error",
+        "Akses Ditolak",
+        "Anda tidak memiliki hak untuk melakukan ACC final",
+      );
+      return;
+    }
     if (!previewData) return;
     if (editingTestId) {
       showToast("info", "Peringatan", "Selesaikan edit data terlebih dahulu");
@@ -797,15 +817,17 @@ export default function ValidationQueue({ onRefreshStats }) {
                                               />
                                             )}
                                           </span>
-                                          <button
-                                            onClick={() =>
-                                              handleStartEdit(test)
-                                            }
-                                            className="p-1 text-gray-400 hover:text-emerald-600 transition-colors shrink-0 ml-2"
-                                            title="Edit Nilai"
-                                          >
-                                            <Edit2 size={14} />
-                                          </button>
+                                          {canValidate && (
+                                            <button
+                                              onClick={() =>
+                                                handleStartEdit(test)
+                                              }
+                                              className="p-1 text-gray-400 hover:text-emerald-600 transition-colors shrink-0 ml-2"
+                                              title="Edit Nilai"
+                                            >
+                                              <Edit2 size={14} />
+                                            </button>
+                                          )}
                                         </div>
                                       )}
                                     </td>
@@ -832,7 +854,7 @@ export default function ValidationQueue({ onRefreshStats }) {
                 </div>
               </div>
             ) : (
-              /* MODE 2: RIWAYAT VALIDASI (Tampilan PDF Murni Menggunakan LHUPrintTemplate) */
+              /* RIWAYAT VALIDASI */
               <div className="flex-1 overflow-y-auto p-6 bg-gray-100 custom-scrollbar">
                 <div className="w-full flex-1 flex flex-col items-center justify-start min-h-full pb-10">
                   <div className="bg-white p-6 shadow-md rounded-xl w-full max-w-[21cm]">
@@ -872,7 +894,7 @@ export default function ValidationQueue({ onRefreshStats }) {
                   Tutup
                 </button>
 
-                {previewData.status === "selesai_uji" && (
+                {previewData.status === "selesai_uji" && canValidate && (
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <button

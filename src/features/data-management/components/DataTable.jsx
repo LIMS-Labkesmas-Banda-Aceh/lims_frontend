@@ -420,31 +420,30 @@ export default function DataTable({
                         )}
 
                         {/* Tombol Edit & Delete Pasien */}
-                        {hasRole("manajemen", "admin") &&
-                          !isReadOnlyManager && (
-                            <div className="flex gap-1 ml-2 pl-2 border-l border-gray-200">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() =>
-                                  navigate(`/registrations/edit/${item.id}`, {
-                                    state: { restrictItems: true },
-                                  })
-                                }
-                                className="h-7 w-7 text-gray-500 hover:bg-blue-100 hover:text-blue-600 rounded-lg"
-                              >
-                                <Pencil size={14} />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => handleDelete(item.id)}
-                                className="h-7 w-7 text-gray-500 hover:bg-red-100 hover:text-red-600 rounded-lg"
-                              >
-                                <Trash2 size={14} />
-                              </Button>
-                            </div>
-                          )}
+                        {hasRole("admin") && !isReadOnlyManager && (
+                          <div className="flex gap-1 ml-2 pl-2 border-l border-gray-200">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() =>
+                                navigate(`/registrations/edit/${item.id}`, {
+                                  state: { restrictItems: true },
+                                })
+                              }
+                              className="h-7 w-7 text-gray-500 hover:bg-blue-100 hover:text-blue-600 rounded-lg"
+                            >
+                              <Pencil size={14} />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleDelete(item.id)}
+                              className="h-7 w-7 text-gray-500 hover:bg-red-100 hover:text-red-600 rounded-lg"
+                            >
+                              <Trash2 size={14} />
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>

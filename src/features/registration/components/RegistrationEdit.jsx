@@ -2,7 +2,7 @@
 import { useState, useEffect, useMemo } from "react";
 import api from "../../../api/axios.js";
 import { useAuth } from "../../../context/AuthContext";
-import { toast } from "react-toastify";
+import { toast } from "@/components/ui/toast";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
@@ -21,7 +21,39 @@ import {
   FlaskConical,
 } from "lucide-react";
 
-// --- Reusable Components (FormInput, FormSelect, FormTextarea, ExaminationSelector) tetap sama ---
+// --- Shadcn Components ---
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
+
+
+// Helper Toast Adapter untuk Shadcn UI
+const showToast = (type, title, description) => {
+  if (typeof toast.add === "function") {
+    toast.add({
+      type,
+      title,
+      description,
+    });
+  } else {
+    toast({
+      variant: type === "error" ? "destructive" : "default",
+      title,
+      description,
+    });
+  }
+};
+
+// --- Reusable Components ---
 const FormInput = ({
   label,
   icon: Icon,
@@ -74,6 +106,7 @@ const FormTextarea = ({ label, icon: Icon, ...props }) => (
     />
   </div>
 );
+
 
 const ExaminationSelector = ({ selectedItems, onChange, masterData }) => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -250,8 +283,8 @@ export default function RegistrationEdit() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // ✅ PANGGIL 'hasRole' DAN 'isReadOnly' LANGSUNG DARI CONTEXT
   const { user, hasRole, isReadOnly: isReadOnlyManager } = useAuth();
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -382,8 +415,10 @@ export default function RegistrationEdit() {
           setSelectedItems(items);
         }
       } catch (err) {
-        console.error(err);
-        toast.error("Gagal memuat data registrasi");
+        console.error("Gagal muat registrasi:", err);
+        const errMsg =
+          err.response?.data?.message || "Gagal memuat data registrasi";
+        showToast("error", "Gagal Memuat Data", errMsg);
         navigate("/dashboard");
       } finally {
         setLoading(false);
@@ -501,29 +536,40 @@ export default function RegistrationEdit() {
     }
   }, [form.tgl_lahir]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    if (isReadOnlyManager) return;
+  const validateForm = () => {
+    if (isReadOnlyManager) return false;
 
     if (!isSampleIdAvailable) {
-      toast.error(
+      showToast(
+        "error",
+        "Gagal Simpan",
         "Nomor Sampel Lab sudah digunakan pasien lain! Ganti nomor urut start.",
       );
-      return;
+      return false;
     }
 
     if (checkingSampleId) {
-      toast.info("Sedang memverifikasi nomor sampel...");
-      return;
+      showToast("info", "Memeriksa", "Sedang memverifikasi nomor sampel...");
+      return false;
     }
 
     if (selectedItems.length === 0) {
-      toast.warning("Mohon pilih minimal satu jenis pemeriksaan");
-      return;
+      showToast(
+        "info",
+        "Peringatan",
+        "Mohon pilih minimal satu jenis pemeriksaan",
+      );
+      return false;
     }
 
+    return true;
+  };
+
+  const handleSubmit = async () => {
+    if (!validateForm()) return;
+
     setSaving(true);
+    setError(null);
 
     const {
       no_reg,
@@ -557,12 +603,22 @@ export default function RegistrationEdit() {
     });
 
     try {
-      await api.put(`/registrations/${id}`, payload);
-      toast.success("Perubahan berhasil disimpan");
+      // Panggil API backend controller
+      const res = await api.put(`/registrations/${id}`, payload);
+
+      // Tangkap pesan sukses dari controller backend
+      showToast(
+        "success",
+        "Berhasil Disimpan",
+        res.data?.message || "Perubahan data registrasi berhasil diperbarui.",
+      );
+
       navigate("/dashboard");
     } catch (err) {
-      console.error(err);
-      let errorMessage = "Gagal menyimpan perubahan";
+      console.error("Gagal update registrasi:", err);
+
+      // Tangkap teks pesan error eksak dari backend controller (misal: 403 Forbidden / 400 Bad Request)
+      let errorMessage = "Terjadi kesalahan pada server.";
       if (err.response?.data?.message) {
         errorMessage =
           typeof err.response.data.message === "string"
@@ -571,8 +627,11 @@ export default function RegistrationEdit() {
       } else if (err.message) {
         errorMessage = err.message;
       }
+
       setError(errorMessage);
-      toast.error("Gagal menyimpan");
+
+      // Tampilkan Toast error Shadcn UI dengan pesan dari backend controller
+      showToast("error", "Gagal Menyimpan", errorMessage);
     } finally {
       setSaving(false);
     }
@@ -704,7 +763,7 @@ export default function RegistrationEdit() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-8">
+          <form onSubmit={(e) => e.preventDefault()} className="space-y-8">
             <div>
               <h3 className="text-base font-bold text-cyan-700 mb-4 flex items-center gap-2">
                 <User size={18} /> Identitas Pasien
@@ -1053,21 +1112,76 @@ export default function RegistrationEdit() {
               </div>
             </div>
 
+            {/* TOMBOL SIMPAN DENGAN ALERT DIALOG */}
             {!isReadOnlyManager && (
               <div className="flex items-center gap-4 pt-4 border-t border-gray-100">
-                <button
-                  type="submit"
-                  disabled={saving || !isSampleIdAvailable}
-                  className="flex items-center gap-2 px-6 py-3 bg-linear-to-r from-cyan-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg shadow-cyan-200 hover:shadow-cyan-300 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                <AlertDialog
+                  open={isConfirmOpen}
+                  onOpenChange={setIsConfirmOpen}
                 >
-                  {saving ? (
-                    "Menyimpan..."
-                  ) : (
-                    <>
-                      <Save size={18} /> Simpan Perubahan
-                    </>
-                  )}
-                </button>
+                  <AlertDialogTrigger asChild>
+                    <button
+                      type="button"
+                      disabled={saving || !isSampleIdAvailable}
+                      onClick={(e) => {
+                        // Validasi form dulu, jika valid baru buka modal konfirmasi
+                        if (!validateForm()) {
+                          e.preventDefault();
+                        } else {
+                          setIsConfirmOpen(true);
+                        }
+                      }}
+                      className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg shadow-cyan-200 hover:shadow-cyan-300 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {saving ? (
+                        <>
+                          <Loader2 className="animate-spin" size={18} />{" "}
+                          Menyimpan...
+                        </>
+                      ) : (
+                        <>
+                          <Save size={18} /> Simpan Perubahan
+                        </>
+                      )}
+                    </button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent className="max-w-md border-slate-200 shadow-xl rounded-2xl">
+                    <AlertDialogHeader>
+                      <AlertDialogTitle className="text-xl text-slate-800">
+                        Konfirmasi Perubahan Data
+                      </AlertDialogTitle>
+                      <AlertDialogDescription className="text-slate-600 text-[15px] leading-relaxed">
+                        Apakah Anda yakin ingin menyimpan perubahan data
+                        registrasi{" "}
+                        <strong className="text-slate-900">
+                          {form.no_reg}
+                        </strong>{" "}
+                        untuk pasien{" "}
+                        <strong className="text-slate-900">
+                          {form.nama_pasien || "tanpa nama"}
+                        </strong>
+                        ?
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel
+                        onClick={() => setIsConfirmOpen(false)}
+                        className="font-bold border-slate-200"
+                      >
+                        Batal
+                      </AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={() => {
+                          setIsConfirmOpen(false); // Otomatis Tutup Modal Langsung saat Diklik
+                          handleSubmit(); // Jalankan Eksekusi Submit / API Call
+                        }}
+                        className="bg-cyan-600 hover:bg-cyan-700 text-white font-bold"
+                      >
+                        Ya, Simpan Perubahan
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </div>
             )}
           </form>

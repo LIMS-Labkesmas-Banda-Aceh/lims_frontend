@@ -16,12 +16,26 @@ export const ROLE_PAGE_ACCESS = {
   lab_input: ["/dashboard", "/master/pemeriksaan", "/registrations"],
   lab_verifikator: ["/dashboard", "/master/pemeriksaan", "/registrations"],
 
-  validator: ["/dashboard", "/registrations"],
-  manajemen: ["/dashboard", "/data-management", "/master/pemeriksaan"],
+  validator: [
+    "/dashboard",
+    "/registrations",
+    "/validation",
+    "/validasi",
+    "/data-management",
+  ],
+  manajemen: [
+    "/dashboard",
+    "/data-management",
+    "/master/pemeriksaan",
+    "/validation",
+    "/validasi",
+  ],
   kepala_labkesmas: [
     "/dashboard",
     "/data-management",
     "/master/pemeriksaan",
     "/registrations",
+    "/validation",
+    "/validasi",
   ],
 };

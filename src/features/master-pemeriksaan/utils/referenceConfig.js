@@ -1,27 +1,28 @@
-// fungsi utilitas murni untuk memproses, memformat, mengubah (minify/expand), serta memvalidasi aturan konfigurasi nilai rujukan.
-
 export const minifyConfig = (cfg) => {
+  if (!cfg) return JSON.stringify({ j: "txt", v: "-" });
+
   if (cfg.jenis === "teks")
-    return JSON.stringify({ j: "txt", v: cfg.teks_bebas });
+    return JSON.stringify({ j: "txt", v: cfg.teks_bebas || "" });
 
   const minified = { j: cfg.jenis === "kuantitatif" ? "kan" : "kal" };
+
   if (cfg.jenis === "kuantitatif") {
-    minified.m = cfg.is_multi;
+    minified.m = Boolean(cfg.is_multi);
     if (cfg.is_multi) {
-      minified.r = cfg.kuantitatif.custom_refs.map((ref) => ({
-        l: ref.label,
-        mn: ref.min,
-        mx: ref.max,
+      minified.r = (cfg.kuantitatif?.custom_refs || []).map((ref) => ({
+        l: ref.label || "",
+        mn: ref.min ?? "",
+        mx: ref.max ?? "",
       }));
     } else {
       minified.u = {
-        min: cfg.kuantitatif.umum?.min || "",
-        max: cfg.kuantitatif.umum?.max || "",
+        min: cfg.kuantitatif?.umum?.min ?? "",
+        max: cfg.kuantitatif?.umum?.max ?? "",
       };
     }
   } else {
-    minified.o = cfg.kualitatif.opsi;
-    minified.n = cfg.kualitatif.normal;
+    minified.o = cfg.kualitatif?.opsi || "Negatif, Positif";
+    minified.n = cfg.kualitatif?.normal || "Negatif";
   }
   return JSON.stringify(minified);
 };
@@ -48,32 +49,34 @@ export const expandConfig = (value) => {
       return { ...defaultCfg, jenis: "teks", teks_bebas: value };
     }
     const minified = typeof value === "string" ? JSON.parse(value) : value;
+
+    if (!minified) return defaultCfg;
     if (minified.jenis) return { ...defaultCfg, ...minified };
 
     if (minified.j === "kan") {
       defaultCfg.jenis = "kuantitatif";
       if (minified.bg !== undefined) {
-        defaultCfg.is_multi = minified.bg;
+        defaultCfg.is_multi = Boolean(minified.bg);
         defaultCfg.kuantitatif.custom_refs = [];
         if (minified.L)
           defaultCfg.kuantitatif.custom_refs.push({
             label: "Laki-laki",
-            min: minified.L.min,
-            max: minified.L.max,
+            min: minified.L.min ?? "",
+            max: minified.L.max ?? "",
           });
         if (minified.P)
           defaultCfg.kuantitatif.custom_refs.push({
             label: "Perempuan",
-            min: minified.P.min,
-            max: minified.P.max,
+            min: minified.P.min ?? "",
+            max: minified.P.max ?? "",
           });
       } else {
-        defaultCfg.is_multi = minified.m || false;
-        if (minified.m && minified.r) {
+        defaultCfg.is_multi = Boolean(minified.m);
+        if (minified.m && Array.isArray(minified.r)) {
           defaultCfg.kuantitatif.custom_refs = minified.r.map((r) => ({
-            label: r.l,
-            min: r.mn,
-            max: r.mx,
+            label: r.l || "",
+            min: r.mn ?? "",
+            max: r.mx ?? "",
           }));
         }
       }
@@ -88,12 +91,27 @@ export const expandConfig = (value) => {
     }
     return defaultCfg;
   } catch {
-    return { ...defaultCfg, jenis: "teks", teks_bebas: value.toString() };
+    return {
+      ...defaultCfg,
+      jenis: "teks",
+      teks_bebas: value ? String(value) : "",
+    };
   }
 };
 
+// Helper normalisasi angka (mengubah koma jadi titik sebelum diparse)
+const parseNum = (val) => {
+  if (val === null || val === undefined || String(val).trim() === "")
+    return NaN;
+  return parseFloat(String(val).replace(/,/g, "."));
+};
+
 export const hasMinMaxError = (min, max) => {
-  if (min !== "" && max !== "" && parseFloat(min) > parseFloat(max))
+  const minVal = parseNum(min);
+  const maxVal = parseNum(max);
+
+  if (!isNaN(minVal) && !isNaN(maxVal) && minVal > maxVal) {
     return true;
+  }
   return false;
 };

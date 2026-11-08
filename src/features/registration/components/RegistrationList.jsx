@@ -576,13 +576,31 @@ export default function RegistrationList({
 
                           {!isDashboard && !isReadOnlyManager && (
                             <>
-                              <button
-                                onClick={() => handleEdit(item.id)}
-                                className="p-2 text-amber-500 hover:bg-amber-50 rounded-xl transition-colors"
-                                title="Edit Registrasi"
-                              >
-                                <Edit size={18} />
-                              </button>
+                              {(() => {
+                                const isPaid =
+                                  item.status_pembayaran === "sudah_bayar" ||
+                                  item.status_pembayaran === "gratis" ||
+                                  item.status_pembayaran === "lunas";
+
+                                const isProcessed =
+                                  item.status !== "terdaftar" || isPaid;
+
+                                const canEdit =
+                                  hasRole("admin") ||
+                                  (!isProcessed && hasRole("input"));
+
+                                if (!canEdit) return null;
+
+                                return (
+                                  <button
+                                    onClick={() => handleEdit(item.id)}
+                                    className="p-2 text-amber-500 hover:bg-amber-50 rounded-xl transition-colors"
+                                    title="Edit Registrasi"
+                                  >
+                                    <Edit size={18} />
+                                  </button>
+                                );
+                              })()}
 
                               {(() => {
                                 const isPaid =
@@ -592,7 +610,9 @@ export default function RegistrationList({
 
                                 const canDelete =
                                   hasRole("admin") ||
-                                  (!isPaid && hasRole("input"));
+                                  (!isPaid &&
+                                    item.status === "terdaftar" &&
+                                    hasRole("input"));
 
                                 if (!canDelete) return null;
 

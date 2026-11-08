@@ -8,11 +8,9 @@ import { FinanceSummaryCards } from "../components/FinanceSummaryCards";
 import { FinanceRevenueChart } from "../components/FinanceRevenueChart";
 import { FinanceRecentTable } from "../components/FinanceRecentTable";
 import { Button } from "@/components/ui/button";
-
 import { fetchFinanceDashboardData } from "../api/financeApi";
-
-// IMPORT KOMPONEN CETAK KITA
 import FinancePrintTemplate from "../components/FinancePrintTemplate";
+import { useAuth } from "@/context/AuthContext";
 
 // Helper Toast Adapter untuk Shadcn UI
 const showToast = (type, title, description) => {
@@ -35,6 +33,9 @@ export default function FinanceDashboard() {
   const [financeData, setFinanceData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState("this_month");
+
+  // 2. AMBIL DATA USER DARI CONTEXT
+  const { user: currentUser } = useAuth();
 
   const fetchFinanceData = useCallback(async () => {
     try {
@@ -232,6 +233,7 @@ export default function FinanceDashboard() {
         financeData={financeData}
         periodLabel={getPeriodLabel()}
         formatRupiah={formatRupiah}
+        currentUser={currentUser} /* 3. TAMBAHKAN INI */
       />
 
       {/* STYLING CETAK PDF */}

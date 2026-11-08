@@ -1,5 +1,5 @@
 import axios from "axios";
-import { toast } from "react-toastify";
+import { toast } from "@/components/ui/toast";
 
 const baseURL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api";
@@ -42,9 +42,21 @@ api.interceptors.response.use(
             "Akses ditolak: Hak akses role Anda tidak mencukupi.";
           console.error("Akses ditolak:", error.response.data);
 
-          // ✅ TAMPILKAN TOAST EROR AGAR PETUGAS TAHU HAK AKSESNYA DITOLAK
-          if (typeof toast?.error === "function") {
-            toast.error(message);
+          // Cek opsi jika halaman caller ingin me-skip toast otomatis
+          if (!error.config?.skipGlobalToast) {
+            if (typeof toast.add === "function") {
+              toast.add({
+                type: "error",
+                title: "Akses Ditolak",
+                description: message,
+              });
+            } else if (typeof toast === "function") {
+              toast({
+                variant: "destructive",
+                title: "Akses Ditolak",
+                description: message,
+              });
+            }
           }
           break;
         }
