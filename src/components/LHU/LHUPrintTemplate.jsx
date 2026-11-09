@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
-import kopMailImg from "../assets/kop_mail.png";
+import kopMailImg from "@/assets/kop_mail.png";
 import QRCode from "react-qr-code";
-import api from "../api/axios";
-import { formatDate } from "../utils/dateHelper";
-import { getDisplayRefRange, smartAnalyzeResult } from "../utils/testAnalyzer";
+import api from "@/api/axios";
+import { formatDate } from "@/utils/dateHelper";
+import { getDisplayRefRange, smartAnalyzeResult } from "@/utils/testAnalyzer";
 
 const cleanText = (val) => {
   if (val === null || val === undefined) return "-";

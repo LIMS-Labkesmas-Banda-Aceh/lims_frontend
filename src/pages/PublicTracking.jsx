@@ -17,7 +17,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import LHUPrintTemplate from "../components/LHUPrintTemplate";
+import LHUPrintTemplate from "@/components/LHU/LHUPrintTemplate";
 
 // Komponen Shadcn UI
 import { Input } from "@/components/ui/input";

@@ -127,7 +127,7 @@ export default function LoginLogTable({ logs = [] }) {
               value={itemsPerPage}
               onChange={(e) => {
                 setItemsPerPage(Number(e.target.value));
-                setCurrentPage(1); // Reset ke halaman pertama jika batas diubah
+                setCurrentPage(1); 
               }}
             >
               <option value={10}>10</option>

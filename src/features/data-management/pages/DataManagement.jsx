@@ -12,7 +12,7 @@ import PdfExportModal from "../components/PdfExportModal";
 import { exportToExcel, handleGeneratePDF } from "../utils/exportServices";
 
 // Modals Eksternal
-import LHUPrintTemplate from "../../../components/LHUPrintTemplate";
+import LHUPrintTemplate from "@/components/LHU/LHUPrintTemplate.jsx";
 import ResultInputModal from "../../lab/components/ResultInputModal.jsx";
 import UploadLhuModal from "../../../components/UploadLhuModal";
 

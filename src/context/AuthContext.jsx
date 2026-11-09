@@ -83,9 +83,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // ==========================================
   // HELPER MULTI-ROLE & READ-ONLY CHECK
-  // ==========================================
   const hasRole = useCallback(
     (...rolesToMatch) => {
       if (!user) return false;

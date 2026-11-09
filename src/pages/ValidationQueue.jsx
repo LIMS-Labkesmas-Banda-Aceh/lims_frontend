@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
-import LHUPrintTemplate from "../components/LHUPrintTemplate";
+import LHUPrintTemplate from "@/components/LHU/LHUPrintTemplate";
 import {
   FileCheck,
   Search,
