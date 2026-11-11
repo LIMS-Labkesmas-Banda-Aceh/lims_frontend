@@ -17,7 +17,6 @@ import {
 } from "../service/labService";
 
 // --- Shadcn Components ---
-import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,7 +26,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
 // Helper Toast Adapter
@@ -63,6 +61,15 @@ export default function ResultInputModal({
   );
   // State untuk menyimpan Jenis Kelamin Pasien ("L" / "P")
   const [jenisKelamin, setJenisKelamin] = useState("");
+
+  // State kontrol terbuka/tutupnya AlertDialog
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+
+  // State pencatat error per-field untuk efek border merah
+  const [errors, setErrors] = useState({
+    jenisSpesimen: false,
+    kondisiSampel: false,
+  });
 
   useEffect(() => {
     const fetchData = async () => {
@@ -100,12 +107,28 @@ export default function ResultInputModal({
   };
 
   const validateInputs = () => {
-    if (!jenisSpesimen || !jenisSpesimen.trim()) {
+    const newErrors = {
+      jenisSpesimen: !jenisSpesimen || !jenisSpesimen.trim(),
+      kondisiSampel: !kondisiSampel || !kondisiSampel.trim(),
+    };
+
+    setErrors(newErrors);
+
+    if (newErrors.jenisSpesimen && newErrors.kondisiSampel) {
+      showToast(
+        "info",
+        "Peringatan",
+        "Jenis Spesimen & Kondisi Sampel wajib diisi!",
+      );
+      return false;
+    }
+
+    if (newErrors.jenisSpesimen) {
       showToast("info", "Peringatan", "Jenis Spesimen / Sampel wajib diisi!");
       return false;
     }
 
-    if (!kondisiSampel || !kondisiSampel.trim()) {
+    if (newErrors.kondisiSampel) {
       showToast("info", "Peringatan", "Kondisi Sampel wajib diisi!");
       return false;
     }
@@ -114,8 +137,6 @@ export default function ResultInputModal({
   };
 
   const handleSaveAll = async () => {
-    if (!validateInputs()) return;
-
     try {
       setSaving(true);
 
@@ -171,7 +192,7 @@ export default function ResultInputModal({
         </div>
 
         {/* INPUT SPESIMEN & KONDISI SAMPEL */}
-        <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50 grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+        <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50 grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
           <div>
             <label className="block text-[11px] uppercase font-bold text-gray-500 mb-1.5 flex items-center gap-1">
               <Droplets size={12} className="text-cyan-600" /> Jenis Spesimen /
@@ -180,11 +201,25 @@ export default function ResultInputModal({
             <input
               type="text"
               value={jenisSpesimen}
-              onChange={(e) => setJenisSpesimen(e.target.value)}
+              onChange={(e) => {
+                setJenisSpesimen(e.target.value);
+                if (errors.jenisSpesimen) {
+                  setErrors((prev) => ({ ...prev, jenisSpesimen: false }));
+                }
+              }}
               placeholder="Contoh: Darah EDTA, Serum, Swab..."
-              className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-cyan-500 font-semibold text-gray-700 bg-white shadow-sm"
+              className={`w-full border rounded-xl px-3 py-2 text-sm outline-none transition-all font-semibold bg-white shadow-sm ${
+                errors.jenisSpesimen
+                  ? "border-red-500 ring-2 ring-red-200 text-red-900 placeholder-red-300 animate-shake"
+                  : "border-gray-300 focus:ring-2 focus:ring-cyan-500 text-gray-700"
+              }`}
               disabled={saving}
             />
+            {errors.jenisSpesimen && (
+              <p className="text-[11px] text-red-500 font-bold mt-1">
+                * Wajib diisi
+              </p>
+            )}
           </div>
 
           <div>
@@ -195,11 +230,25 @@ export default function ResultInputModal({
             <input
               type="text"
               value={kondisiSampel}
-              onChange={(e) => setKondisiSampel(e.target.value)}
+              onChange={(e) => {
+                setKondisiSampel(e.target.value);
+                if (errors.kondisiSampel) {
+                  setErrors((prev) => ({ ...prev, kondisiSampel: false }));
+                }
+              }}
               placeholder="Contoh: Baik ..."
-              className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-cyan-500 font-semibold text-gray-700 bg-white shadow-sm"
+              className={`w-full border rounded-xl px-3 py-2 text-sm outline-none transition-all font-semibold bg-white shadow-sm ${
+                errors.kondisiSampel
+                  ? "border-red-500 ring-2 ring-red-200 text-red-900 placeholder-red-300 animate-shake"
+                  : "border-gray-300 focus:ring-2 focus:ring-cyan-500 text-gray-700"
+              }`}
               disabled={saving}
             />
+            {errors.kondisiSampel && (
+              <p className="text-[11px] text-red-500 font-bold mt-1">
+                * Wajib diisi
+              </p>
+            )}
           </div>
         </div>
 
@@ -265,7 +314,7 @@ export default function ResultInputModal({
           )}
         </div>
 
-        {/* FOOTER WITH ALERT DIALOG */}
+        {/* FOOTER WITH CONTROLLED ALERT DIALOG */}
         <div className="p-5 border-t border-gray-200 bg-gray-50 flex justify-between items-center">
           <div className="text-xs text-gray-600 font-medium flex items-center gap-1.5 bg-white px-3 py-2 rounded-lg border border-gray-200 shadow-sm">
             <AlertCircle size={14} className="text-red-500" />
@@ -280,30 +329,29 @@ export default function ResultInputModal({
               Batal
             </button>
 
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    if (!validateInputs()) {
-                      e.preventDefault();
-                    }
-                  }}
-                  disabled={saving || loading || tests.length === 0}
-                  className="bg-cyan-600 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-cyan-700 shadow-md shadow-cyan-600/20 hover:shadow-cyan-600/30 transition-all flex items-center gap-2 disabled:opacity-50"
-                >
-                  {saving ? (
-                    <>
-                      <Loader2 className="animate-spin" size={18} />{" "}
-                      Menyimpan...
-                    </>
-                  ) : (
-                    <>
-                      <Save size={18} /> Simpan Semua
-                    </>
-                  )}
-                </button>
-              </AlertDialogTrigger>
+            {/* Tombol Simpan Utama */}
+            <button
+              type="button"
+              onClick={() => {
+                if (validateInputs()) {
+                  setIsConfirmOpen(true);
+                }
+              }}
+              disabled={saving || loading || tests.length === 0}
+              className="bg-cyan-600 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-cyan-700 shadow-md shadow-cyan-600/20 hover:shadow-cyan-600/30 transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+            >
+              {saving ? (
+                <>
+                  <Loader2 className="animate-spin" size={18} /> Menyimpan...
+                </>
+              ) : (
+                <>
+                  <Save size={18} /> Simpan Semua
+                </>
+              )}
+            </button>
+
+            <AlertDialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
               <AlertDialogContent className="max-w-md border-slate-200 shadow-xl rounded-2xl">
                 <AlertDialogHeader>
                   <AlertDialogTitle className="text-xl text-slate-800">
@@ -317,11 +365,17 @@ export default function ResultInputModal({
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel className="font-bold border-slate-200">
+                  <AlertDialogCancel
+                    onClick={() => setIsConfirmOpen(false)}
+                    className="font-bold border-slate-200"
+                  >
                     Batal
                   </AlertDialogCancel>
                   <AlertDialogAction
-                    onClick={handleSaveAll}
+                    onClick={() => {
+                      setIsConfirmOpen(false);
+                      handleSaveAll();
+                    }}
                     className="bg-cyan-600 hover:bg-cyan-700 text-white font-bold"
                   >
                     Ya, Simpan Semua
