@@ -11,6 +11,7 @@ import {
   CalendarDays,
   Droplets,
   Layers,
+  MapPin,
 } from "lucide-react";
 
 // --- Shadcn Components ---
@@ -44,6 +45,32 @@ import {
 } from "@/components/ui/alert-dialog";
 import ExaminationSelector from "@/features/master-pemeriksaan/components/ExaminationSelector.jsx";
 
+const KABUPATEN_ACEH = [
+  "Kota Banda Aceh",
+  "Kab. Aceh Besar",
+  "Kota Sabang",
+  "Kab. Pidie",
+  "Kab. Pidie Jaya",
+  "Kab. Bireuen",
+  "Kota Lhokseumawe",
+  "Kab. Aceh Utara",
+  "Kab. Aceh Timur",
+  "Kota Langsa",
+  "Kab. Aceh Tamiang",
+  "Kab. Bener Meriah",
+  "Kab. Aceh Tengah",
+  "Kab. Gayo Lues",
+  "Kab. Aceh Tenggara",
+  "Kab. Aceh Jaya",
+  "Kab. Aceh Barat",
+  "Kab. Nagan Raya",
+  "Kab. Aceh Barat Daya",
+  "Kab. Aceh Selatan",
+  "Kota Subulussalam",
+  "Kab. Aceh Singkil",
+  "Kab. Simeulue",
+];
+
 // --- Helper Toast Adapter ---
 const showToast = (type, title, description) => {
   if (typeof toast.add === "function") {
@@ -57,7 +84,7 @@ const showToast = (type, title, description) => {
   }
 };
 
-// --- Reusable Form Components (Seragam dengan RegistrationsForm) ---
+// --- Reusable Form Components  ---
 const FormInput = ({ label, icon: Icon, type = "text", ...props }) => (
   <div className="space-y-1.5">
     <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
@@ -72,14 +99,21 @@ const FormInput = ({ label, icon: Icon, type = "text", ...props }) => (
   </div>
 );
 
-const FormSelect = ({ label, options, value, onChange, placeholder }) => (
+const FormSelect = ({
+  label,
+  options,
+  value,
+  onChange,
+  placeholder,
+  disabled = false,
+}) => (
   <div className="space-y-1.5 w-full">
     {label && (
       <label className="text-sm font-semibold text-slate-700 block">
         {label}
       </label>
     )}
-    <Select value={value} onValueChange={onChange}>
+    <Select value={value} onValueChange={onChange} disabled={disabled}>
       <SelectTrigger className="w-full focus:ring-[#07b8a3] h-10">
         <SelectValue placeholder={placeholder || "Pilih..."} />
       </SelectTrigger>
@@ -170,9 +204,10 @@ export default function KeslingRegistrationForm({ onSuccess }) {
     kategori_kesling: "NON_PPC",
     status_pembayaran: "Berbayar",
     jumlah_sampel: "1",
-    nama_pasien: "", // Nama Pelanggan / Perusahaan / Depot
+    nama_pasien: "", // Nama Pelanggan / Perusahaan / Lokasi Survei
     pengirim_instansi: "",
     no_kontak: "",
+    kabupaten_kota: "Kota Banda Aceh",
     alamat: "",
     titik_sampling: "",
     tgl_pengambilan: new Date().toISOString().split("T")[0],
@@ -191,7 +226,6 @@ export default function KeslingRegistrationForm({ onSuccess }) {
         ]);
 
         if (masterRes.data.success) {
-          // Filter hanya item pemeriksaan milik Kesehatan Lingkungan (kode KL atau nama mengandung lingkungan)
           const keslingItems = masterRes.data.data.filter(
             (item) =>
               item.kode_sampel?.toUpperCase() === "KL" ||
@@ -226,6 +260,9 @@ export default function KeslingRegistrationForm({ onSuccess }) {
   }, []);
 
   const qtyBotol = Math.max(1, parseInt(form.jumlah_sampel, 10) || 1);
+  const isVektorBpp = form.kategori_kesling === "VEKTOR_BPP";
+  const isPetugasWajib =
+    form.kategori_kesling === "PPC" || form.kategori_kesling === "VEKTOR_BPP";
 
   // Generate daftar seluruh nomor sampel untuk preview & validasi bentrok
   const generatedSamplesPreview = useMemo(() => {
@@ -295,6 +332,16 @@ export default function KeslingRegistrationForm({ onSuccess }) {
 
   const totalBiayaKeseluruhan = isGratis ? 0 : biayaPerSampel * qtyBotol;
 
+  const handleKategoriChange = (value) => {
+    setForm((prev) => ({
+      ...prev,
+      kategori_kesling: value,
+      // Vektor BPP otomatis diset Gratis (program/surveilans)
+      status_pembayaran:
+        value === "VEKTOR_BPP" ? "Gratis" : prev.status_pembayaran,
+    }));
+  };
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -305,16 +352,20 @@ export default function KeslingRegistrationForm({ onSuccess }) {
       showToast(
         "error",
         "Validasi Gagal",
-        "Nama Pelanggan / Perusahaan / Depot wajib diisi!",
+        isVektorBpp
+          ? "Nama Lokasi / Sasaran Survei Vektor wajib diisi!"
+          : "Nama Pelanggan / Perusahaan / Depot wajib diisi!",
       );
       return false;
     }
 
-    if (form.kategori_kesling === "PPC" && !form.petugas_sampling.trim()) {
+    if (isPetugasWajib && !form.petugas_sampling.trim()) {
       showToast(
         "error",
         "Validasi Gagal",
-        "Nama Petugas Pengambil Sampel wajib diisi untuk kategori PPC!",
+        isVektorBpp
+          ? "Nama Petugas Survei / Penangkap Vektor wajib diisi!"
+          : "Nama Petugas Pengambil Sampel wajib diisi untuk kategori PPC!",
       );
       return false;
     }
@@ -454,8 +505,8 @@ export default function KeslingRegistrationForm({ onSuccess }) {
               Kesehatan Lingkungan
             </h2>
             <p className="text-sm text-slate-500 mt-1">
-              Pendaftaran sampel Air & Makanan (Kategori PPC dan NON-PPC) dengan
-              dukungan multi-sampel otomatis.
+              Pendaftaran sampel Air, Makanan &amp; Vektor (Kategori NON-PPC,
+              PPC, dan Vektor BPP) dengan dukungan multi-sampel otomatis.
             </p>
           </div>
         </div>
@@ -465,18 +516,18 @@ export default function KeslingRegistrationForm({ onSuccess }) {
           <FormSelect
             label="Kategori Pemeriksaan Kesling"
             value={form.kategori_kesling}
-            onChange={(value) =>
-              setForm((prev) => ({ ...prev, kategori_kesling: value }))
-            }
+            onChange={handleKategoriChange}
             options={[
               { value: "NON_PPC", label: "NON-PPC (Sampel Diantar Mandiri)" },
               { value: "PPC", label: "PPC (Pengambilan Petugas Contoh)" },
+              { value: "VEKTOR_BPP", label: "Vektor BPP (Survei / Lapangan)" },
             ]}
           />
 
           <FormSelect
             label="Status Tagihan Pembayaran"
             value={form.status_pembayaran}
+            disabled={isVektorBpp}
             onChange={(value) =>
               setForm((prev) => ({ ...prev, status_pembayaran: value }))
             }
@@ -495,7 +546,7 @@ export default function KeslingRegistrationForm({ onSuccess }) {
           <div className="space-y-1.5">
             <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
               <Layers size={14} className="text-[#07b8a3]" />
-              Jumlah Botol / Sampel
+              {isVektorBpp ? "Jumlah Sampel Vektor" : "Jumlah Botol / Sampel"}
             </label>
             <div className="flex items-center gap-2.5">
               <Input
@@ -517,8 +568,8 @@ export default function KeslingRegistrationForm({ onSuccess }) {
                 className="w-24 text-center font-bold focus-visible:ring-[#07b8a3]"
               />
               <span className="text-xs text-slate-500 leading-snug">
-                Otomatis menerbitkan <strong>{qtyBotol}</strong> LHU terpisah &
-                1 notifikasi WA.
+                Otomatis menerbitkan <strong>{qtyBotol}</strong> LHU terpisah
+                &amp; 1 notifikasi WA.
               </span>
             </div>
           </div>
@@ -528,17 +579,28 @@ export default function KeslingRegistrationForm({ onSuccess }) {
           {/* IDENTITAS PELANGGAN & DETAIL SAMPEL */}
           <div>
             <h3 className="text-base font-bold text-[#07b8a3] mb-4 flex items-center gap-2">
-              <Building2 size={18} /> Identitas Pelanggan & Detail Sampel
+              <Building2 size={18} />{" "}
+              {isVektorBpp
+                ? "Identitas Lokasi Survei & Detail Sampel Vektor"
+                : "Identitas Pelanggan & Detail Sampel"}
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               <FormInput
-                label="Nama Pelanggan / Perusahaan / Depot *"
+                label={
+                  isVektorBpp
+                    ? "Nama Lokasi / Sasaran Survei *"
+                    : "Nama Pelanggan / Perusahaan / Depot *"
+                }
                 name="nama_pasien"
                 value={form.nama_pasien}
                 onChange={handleChange}
                 required
-                placeholder="Contoh: Depot Air Tirta / PT. Aceh Jaya"
+                placeholder={
+                  isVektorBpp
+                    ? "Contoh: Desa Cot Gapu / Wilayah Kerja Puskesmas X"
+                    : "Contoh: Depot Air Tirta / PT. Aceh Jaya"
+                }
               />
 
               <FormInput
@@ -557,8 +619,33 @@ export default function KeslingRegistrationForm({ onSuccess }) {
                 placeholder="08..."
               />
 
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                  <MapPin size={14} className="text-[#07b8a3]" />
+                  Asal Kabupaten / Kota / Wilayah Sampel
+                </label>
+                <Input
+                  type="text"
+                  name="kabupaten_kota"
+                  list="kabupaten-aceh-list"
+                  value={form.kabupaten_kota}
+                  onChange={handleChange}
+                  placeholder="Pilih atau ketik nama wilayah..."
+                  className="w-full focus-visible:ring-2 focus-visible:ring-[#07b8a3] focus-visible:ring-offset-1"
+                />
+                <datalist id="kabupaten-aceh-list">
+                  {KABUPATEN_ACEH.map((kab) => (
+                    <option key={kab} value={kab} />
+                  ))}
+                </datalist>
+              </div>
+
               <FormDatePicker
-                label="Tanggal Pengambilan Sampel"
+                label={
+                  isVektorBpp
+                    ? "Tanggal Penangkapan / Pengambilan"
+                    : "Tanggal Pengambilan Sampel"
+                }
                 value={form.tgl_pengambilan}
                 onChange={(dateStr) =>
                   setForm((prev) => ({ ...prev, tgl_pengambilan: dateStr }))
@@ -566,29 +653,43 @@ export default function KeslingRegistrationForm({ onSuccess }) {
               />
 
               <FormInput
-                label="Titik Sampling / Lokasi Pengambilan"
+                label={
+                  isVektorBpp
+                    ? "Titik Penangkapan / Koordinat / Habitat"
+                    : "Titik Sampling / Lokasi Pengambilan"
+                }
                 name="titik_sampling"
                 value={form.titik_sampling}
                 onChange={handleChange}
-                placeholder="Contoh: Kran Outlet Depot / Sumur Bor"
+                placeholder={
+                  isVektorBpp
+                    ? "Contoh: Genangan Air / Rumah Warga / Kandang"
+                    : "Contoh: Kran Outlet Depot / Sumur Bor"
+                }
               />
 
-              <FormInput
-                label={
-                  form.kategori_kesling === "PPC"
-                    ? "Petugas Pengambil Sampel (PPC) *"
-                    : "Petugas / Pengantar Sampel"
-                }
-                name="petugas_sampling"
-                value={form.petugas_sampling}
-                onChange={handleChange}
-                required={form.kategori_kesling === "PPC"}
-                placeholder={
-                  form.kategori_kesling === "PPC"
-                    ? "Wajib isi nama petugas PPC"
-                    : "Nama pengantar sampel (opsional)"
-                }
-              />
+              <div className="lg:col-span-3">
+                <FormInput
+                  label={
+                    isVektorBpp
+                      ? "Petugas Survei / Penangkap Vektor *"
+                      : form.kategori_kesling === "PPC"
+                        ? "Petugas Pengambil Sampel (PPC) *"
+                        : "Petugas / Pengantar Sampel"
+                  }
+                  name="petugas_sampling"
+                  value={form.petugas_sampling}
+                  onChange={handleChange}
+                  required={isPetugasWajib}
+                  placeholder={
+                    isVektorBpp
+                      ? "Wajib isi nama petugas tim vektor"
+                      : form.kategori_kesling === "PPC"
+                        ? "Wajib isi nama petugas PPC"
+                        : "Nama pengantar sampel (opsional)"
+                  }
+                />
+              </div>
 
               <div className="lg:col-span-3">
                 <FormTextarea
@@ -621,13 +722,8 @@ export default function KeslingRegistrationForm({ onSuccess }) {
 
               <div className="space-y-4 flex flex-col">
                 {/* RINGKASAN BIAYA */}
-                <Card className="bg-teal-50 border-teal-100 shadow-sm relative">
+                <Card className="bg-teal-50 border-teal-100 shadow-sm">
                   <CardContent className="p-5">
-                    {isGratis && (
-                      <span className="absolute top-4 right-4 bg-purple-100 text-purple-700 text-[10px] px-2 py-0.5 rounded font-bold border border-purple-200">
-                        GRATIS / PROGRAM
-                      </span>
-                    )}
                     <div>
                       <p className="text-sm font-semibold text-teal-800 mb-1">
                         Total Estimasi Biaya ({qtyBotol} Sampel)
@@ -638,7 +734,7 @@ export default function KeslingRegistrationForm({ onSuccess }) {
                       {qtyBotol > 1 && !isGratis && (
                         <p className="text-xs text-teal-700 mt-1">
                           ({formatRupiah(biayaPerSampel)} / sampel × {qtyBotol}{" "}
-                          botol)
+                          sampel)
                         </p>
                       )}
                     </div>
