@@ -525,8 +525,12 @@ export default function RegistrationList({
                           {/* TERUSKAN KE LAB WITH ALERT DIALOG */}
                           {!isDashboard &&
                             !isReadOnlyManager &&
-                            item.asal_sampel === "Rujukan" &&
-                            item.status === "terdaftar" && (
+                            item.status === "terdaftar" &&
+                            (item.asal_sampel === "Rujukan" ||
+                              (["PPC", "NON_PPC", "VEKTOR"].includes(
+                                item.asal_sampel,
+                              ) &&
+                                item.status_pembayaran === "gratis")) && (
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                   <button

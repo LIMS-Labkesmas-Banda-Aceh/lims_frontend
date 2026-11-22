@@ -30,6 +30,7 @@ import RegistrationList from "../features/registration/components/RegistrationLi
 import RegistrationDetail from "../features/registration/components/RegistrationDetail";
 import UserManagementPage from "../features/users/pages/UserManagementPage";
 import MasterPemeriksaan from "../features/master-pemeriksaan/pages/MasterPemeriksaanPage";
+import KeslingRegistrationForm from "../features/registration/components/KeslingRegistrationForm";
 
 // --- IMPORT FEATURE-BASED ---
 import LabQueue from "../features/lab/pages/LabQueue";
@@ -39,6 +40,23 @@ import SamplerQueue from "../features/sampling/pages/SamplingPage";
 import FinanceDashboard from "../features/keuangan/pages/FinanceDashboard";
 import SystemSettings from "./SystemSettings";
 import LogsPage from "../features/auditlogs/pages/LogsPage";
+
+const VIEW_TITLES = {
+  overview: "Dashboard",
+  "create-klinis": "Registrasi Patologi Klinik",
+  "create-kesling": "Registrasi Kesehatan Lingkungan",
+  list: "Data Pasien",
+  detail: "Detail Registrasi",
+  sampler: "Ambil Sampel",
+  "lab-queue": "Ruang Lab",
+  validation: "Validasi Dokter",
+  management: "Laporan & Data",
+  master: "Master Data",
+  finance: "Keuangan",
+  users: "User Management",
+  logs: "Logs & Aktivitas",
+  settings: "Pengaturan Sistem",
+};
 
 const StatCard = ({ title, value, icon: Icon, colorClass, subtext }) => (
   <Card className="border-slate-200 shadow-sm hover:shadow-md transition-all overflow-hidden relative group">
@@ -268,6 +286,8 @@ export default function Dashboard() {
     ? userRoles.join(", ").toUpperCase()
     : "STAFF";
 
+  const currentHeaderTitle = VIEW_TITLES[view] || view.replace("-", " ");
+
   return (
     <div className="min-h-screen bg-slate-50 flex font-sans">
       <Sidebar
@@ -306,7 +326,7 @@ export default function Dashboard() {
 
             <div>
               <h2 className="text-xl font-extrabold text-slate-800 capitalize tracking-tight">
-                {view === "overview" ? "Dashboard" : view.replace("-", " ")}
+                {currentHeaderTitle}
               </h2>
               <p className="text-xs font-medium text-slate-400 flex items-center gap-1.5 mt-0.5">
                 <Calendar size={12} className="text-[#07b8a3]" />{" "}
@@ -350,6 +370,14 @@ export default function Dashboard() {
               )}
               {view === "create-klinis" && (
                 <RegistrationForm
+                  onSuccess={() => {
+                    fetchMainData();
+                    setView("list");
+                  }}
+                />
+              )}
+              {view === "create-kesling" && (
+                <KeslingRegistrationForm
                   onSuccess={() => {
                     fetchMainData();
                     setView("list");

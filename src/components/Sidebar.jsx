@@ -265,7 +265,17 @@ export default function Sidebar({
                 >
                   Patologi Klinik
                 </button>
-                <SidebarDevButton label="Kesehatan Lingkungan" />
+
+                <button
+                  onClick={() => {
+                    setView("create-kesling");
+                    if (window.innerWidth < 768) setIsMobileOpen(false);
+                  }}
+                  className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-all ${currentView === "create-kesling" ? "text-[#07b8a3] bg-[#07b8a3]/10" : "text-slate-500 hover:text-slate-800 hover:bg-slate-50"}`}
+                >
+                  Kesehatan Lingkungan
+                </button>
+
                 <SidebarDevButton label="Mikrobiologi" />
               </CollapsibleContent>
             </Collapsible>

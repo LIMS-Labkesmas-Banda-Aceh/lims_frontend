@@ -18,7 +18,6 @@ import {
 import InvoicePrintTemplate from "./InvoicePrintTemplate";
 
 export default function RegistrationDetail({ data, onBack }) {
-  // PANGGIL 'hasRole' DAN 'isReadOnly' LANGSUNG DARI CONTEXT
   const {
     user: currentUser,
     hasRole,

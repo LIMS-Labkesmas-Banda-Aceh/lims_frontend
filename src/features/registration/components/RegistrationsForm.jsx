@@ -596,7 +596,7 @@ export default function RegistrationForm({ onSuccess }) {
         {/* HEADER */}
         <div className="mb-6">
           <h2 className="text-2xl font-bold text-slate-800 tracking-tight">
-            Registrasi Pasien Baru
+            Patologi Klinik
           </h2>
           <p className="text-sm text-slate-500 mt-1">
             Lengkapi formulir dan pilih jenis pemeriksaan sesuai SK Retribusi.
