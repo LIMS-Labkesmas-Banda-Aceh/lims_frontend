@@ -177,7 +177,6 @@ export default function KeslingRegistrationForm({ onSuccess }) {
     titik_sampling: "",
     tgl_pengambilan: new Date().toISOString().split("T")[0],
     petugas_sampling: "",
-    kondisi_sampel: "Baik / Segel Utuh",
     catatan_tambahan: "",
   });
 
@@ -578,7 +577,7 @@ export default function KeslingRegistrationForm({ onSuccess }) {
                 label={
                   form.kategori_kesling === "PPC"
                     ? "Petugas Pengambil Sampel (PPC) *"
-                    : "Pengantar Sampel"
+                    : "Petugas / Pengantar Sampel"
                 }
                 name="petugas_sampling"
                 value={form.petugas_sampling}
@@ -590,16 +589,6 @@ export default function KeslingRegistrationForm({ onSuccess }) {
                     : "Nama pengantar sampel (opsional)"
                 }
               />
-
-              <div className="lg:col-span-3">
-                <FormInput
-                  label="Kondisi Sampel Saat Diterima"
-                  name="kondisi_sampel"
-                  value={form.kondisi_sampel}
-                  onChange={handleChange}
-                  placeholder="Contoh: Baik / Segel Utuh / Dingin"
-                />
-              </div>
 
               <div className="lg:col-span-3">
                 <FormTextarea
