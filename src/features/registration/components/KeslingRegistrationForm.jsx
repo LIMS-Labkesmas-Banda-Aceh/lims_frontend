@@ -506,7 +506,7 @@ export default function KeslingRegistrationForm({ onSuccess }) {
             </h2>
             <p className="text-sm text-slate-500 mt-1">
               Pendaftaran sampel Air, Makanan &amp; Vektor (Kategori NON-PPC,
-              PPC, dan Vektor BPP) dengan dukungan multi-sampel otomatis.
+              PPC, dan Vektor BPP)
             </p>
           </div>
         </div>
@@ -675,7 +675,7 @@ export default function KeslingRegistrationForm({ onSuccess }) {
                       ? "Petugas Survei / Penangkap Vektor *"
                       : form.kategori_kesling === "PPC"
                         ? "Petugas Pengambil Sampel (PPC) *"
-                        : "Petugas / Pengantar Sampel"
+                        : "Pengantar Sampel"
                   }
                   name="petugas_sampling"
                   value={form.petugas_sampling}
@@ -897,7 +897,7 @@ export default function KeslingRegistrationForm({ onSuccess }) {
                       e.preventDefault();
                     }
                   }}
-                  className="bg-[#07b8a3] hover:bg-[#058172] text-white px-8 h-12 rounded-xl font-bold text-sm shadow-md transition-all w-full md:w-auto"
+                  className="bg-[#07b8a3] hover:bg-hover text-white px-8 h-12 rounded-xl font-bold text-sm shadow-md transition-all w-full md:w-auto"
                 >
                   {loading ? (
                     <>
@@ -935,7 +935,7 @@ export default function KeslingRegistrationForm({ onSuccess }) {
                   </AlertDialogCancel>
                   <AlertDialogAction
                     onClick={handleSubmit}
-                    className="bg-[#07b8a3] hover:bg-[#058172] text-white font-bold"
+                    className="bg-[#07b8a3] hover:bg-hover text-white font-bold"
                   >
                     Ya, Simpan Registrasi
                   </AlertDialogAction>

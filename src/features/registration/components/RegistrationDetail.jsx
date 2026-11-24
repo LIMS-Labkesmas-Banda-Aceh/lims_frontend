@@ -14,8 +14,8 @@ import {
   Loader2,
 } from "lucide-react";
 
-// Import komponen template cetak yang sudah dipisah
 import InvoicePrintTemplate from "./InvoicePrintTemplate";
+import KeslingInvoicePrintTemplate from "./KeslingInvoicePrintTemplate";
 
 export default function RegistrationDetail({ data, onBack }) {
   const {
@@ -99,6 +99,11 @@ export default function RegistrationDetail({ data, onBack }) {
 
   if (!data) return null;
 
+  // Deteksi apakah data merupakan registrasi Kesehatan Lingkungan
+  const isKesling =
+    Boolean(data.kesling_detail) ||
+    ["PPC", "NON_PPC", "VEKTOR", "VEKTOR_BPP"].includes(data.asal_sampel);
+
   // SIMPAN INVOICE SEKALIGUS OTOMATIS TRIGER PELUNASAN (LUNAS)
   const handleSaveInvoice = async () => {
     if (isReadOnlyManager) return;
@@ -128,6 +133,9 @@ export default function RegistrationDetail({ data, onBack }) {
       data.no_invoice = invoiceNo;
       if (data.status_pembayaran === "belum_bayar") {
         data.status_pembayaran = "sudah_bayar";
+        if (isKesling && data.status === "terdaftar") {
+          data.status = "diterima_lab";
+        }
       }
     } catch (error) {
       console.error("Gagal memperbarui nomor:", error);
@@ -468,17 +476,31 @@ export default function RegistrationDetail({ data, onBack }) {
       </div>
 
       {/* RENDER KOMPONEN TEMPLATE CETAK */}
-      <InvoicePrintTemplate
-        data={data}
-        invoiceNo={invoiceNo}
-        currentUser={currentUser}
-        signatureMode={signatureMode}
-        qrInvoiceData={qrInvoiceData}
-        formatDate={formatDate}
-        formatTime={formatTime}
-        formatRupiah={formatRupiah}
-        renderItemTable={renderItemTable}
-      />
+      {isKesling ? (
+        <KeslingInvoicePrintTemplate
+          data={data}
+          invoiceNo={invoiceNo}
+          currentUser={currentUser}
+          signatureMode={signatureMode}
+          qrInvoiceData={qrInvoiceData}
+          formatDate={formatDate}
+          formatTime={formatTime}
+          formatRupiah={formatRupiah}
+          renderItemTable={renderItemTable}
+        />
+      ) : (
+        <InvoicePrintTemplate
+          data={data}
+          invoiceNo={invoiceNo}
+          currentUser={currentUser}
+          signatureMode={signatureMode}
+          qrInvoiceData={qrInvoiceData}
+          formatDate={formatDate}
+          formatTime={formatTime}
+          formatRupiah={formatRupiah}
+          renderItemTable={renderItemTable}
+        />
+      )}
     </div>
   );
 }

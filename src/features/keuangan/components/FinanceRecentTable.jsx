@@ -5,6 +5,17 @@ import { confirmPayment } from "../api/financeApi";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export function FinanceRecentTable({ recentData = [], summary, refreshData }) {
   const [statusFilter, setStatusFilter] = useState("all");
@@ -18,12 +29,15 @@ export function FinanceRecentTable({ recentData = [], summary, refreshData }) {
     }).format(number || 0);
   };
 
+  const formatAsalSampel = (asal) => {
+    if (asal === "NON_PPC") return "Kesling (NON-PPC)";
+    if (asal === "PPC") return "Kesling (PPC)";
+    if (asal === "VEKTOR_BPP" || asal === "VEKTOR")
+      return "Kesling (Vektor BPP)";
+    return asal || "Mandiri";
+  };
+
   const handleConfirmPayment = async (id, namaPasien) => {
-    if (
-      !window.confirm(`Konfirmasi pembayaran lunas untuk pasien ${namaPasien}?`)
-    ) {
-      return;
-    }
     try {
       setConfirmingId(id);
       const res = await confirmPayment(id);
@@ -51,7 +65,7 @@ export function FinanceRecentTable({ recentData = [], summary, refreshData }) {
       <CardHeader className="print-hide border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <CardTitle className="text-lg text-slate-800">
-            Rincian Transaksi Pasien
+            Rincian Transaksi Pasien / Pelanggan
           </CardTitle>
           <p className="text-xs text-slate-500 mt-1">
             Menampilkan {filteredData.length} data registrasi
@@ -111,7 +125,7 @@ export function FinanceRecentTable({ recentData = [], summary, refreshData }) {
                 </th>
                 <th className="px-6 py-4 font-semibold print:py-2">Tanggal</th>
                 <th className="px-6 py-4 font-semibold print:py-2">
-                  Nama Pasien & Jenis
+                  Nama Pasien / Pelanggan & Jenis
                 </th>
                 <th className="px-6 py-4 font-semibold print:py-2 text-center">
                   Status Pembayaran
@@ -147,7 +161,7 @@ export function FinanceRecentTable({ recentData = [], summary, refreshData }) {
                         {row.nama_pasien}
                       </div>
                       <span className="text-[11px] text-slate-400">
-                        {row.asal_sampel || "Mandiri"}
+                        {formatAsalSampel(row.asal_sampel)}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-center print:py-2">
@@ -181,16 +195,48 @@ export function FinanceRecentTable({ recentData = [], summary, refreshData }) {
                     </td>
                     <td className="px-6 py-4 text-center print:hide">
                       {row.status_pembayaran === "belum_bayar" ? (
-                        <Button
-                          size="sm"
-                          disabled={confirmingId === row.id}
-                          onClick={() =>
-                            handleConfirmPayment(row.id, row.nama_pasien)
-                          }
-                          className="bg-[#07b8a3] hover:bg-[#058172] text-xs h-8 px-3"
-                        >
-                          <Check size={14} className="mr-1" /> Konfirmasi
-                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              size="sm"
+                              disabled={confirmingId === row.id}
+                              className="bg-[#07b8a3] hover:bg-hover text-xs h-8 px-3"
+                            >
+                              <Check size={14} className="mr-1" /> Konfirmasi
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent className="max-w-md border-slate-200 shadow-xl rounded-2xl">
+                            <AlertDialogHeader>
+                              <AlertDialogTitle className="text-xl text-slate-800">
+                                Konfirmasi Pembayaran Lunas?
+                              </AlertDialogTitle>
+                              <AlertDialogDescription className="text-slate-600 text-[15px] leading-relaxed">
+                                Konfirmasi pelunasan sebesar{" "}
+                                <strong className="text-slate-900">
+                                  {formatIDR(row.total_biaya)}
+                                </strong>{" "}
+                                untuk{" "}
+                                <strong className="text-slate-900">
+                                  {row.nama_pasien}
+                                </strong>{" "}
+                                ({row.no_reg})?
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel className="font-bold border-slate-200">
+                                Batal
+                              </AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() =>
+                                  handleConfirmPayment(row.id, row.nama_pasien)
+                                }
+                                className="bg-[#07b8a3] hover:bg-hover text-white font-bold"
+                              >
+                                Ya, Konfirmasi Lunas
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       ) : (
                         <span className="text-xs text-slate-400 italic">-</span>
                       )}

@@ -967,7 +967,7 @@ export default function RegistrationForm({ onSuccess }) {
                       e.preventDefault();
                     }
                   }}
-                  className="bg-[#07b8a3] hover:bg-[#058172] text-white px-8 h-12 rounded-xl font-bold text-sm shadow-md transition-all w-full md:w-auto"
+                  className="bg-[#07b8a3] hover:bg-hover text-white px-8 h-12 rounded-xl font-bold text-sm shadow-md transition-all w-full md:w-auto"
                 >
                   {loading ? (
                     <>
@@ -1001,7 +1001,7 @@ export default function RegistrationForm({ onSuccess }) {
                   </AlertDialogCancel>
                   <AlertDialogAction
                     onClick={handleSubmit}
-                    className="bg-[#07b8a3] hover:bg-[#058172] text-white font-bold"
+                    className="bg-[#07b8a3] hover:bg-hover text-white font-bold"
                   >
                     Ya, Simpan Registrasi
                   </AlertDialogAction>
