@@ -42,7 +42,7 @@ export function FinanceRecentTable({ recentData = [], summary, refreshData }) {
       setConfirmingId(id);
       const res = await confirmPayment(id);
       if (res.success) {
-        toast.success(`Pembayaran ${namaPasien} berhasil dikonfirmasi LUNAS!`);
+        toast.success(`Pembayaran ${namaPasien} berhasil di konfirmasi !`);
         refreshData();
       }
     } catch (error) {

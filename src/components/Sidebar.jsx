@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/api/axios";
-import { toast } from "react-toastify";
+import { toast } from "@/components/ui/toast";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -58,12 +58,12 @@ function SidebarDevButton({ label }) {
       toast.add({
         type: "info",
         title: "Informasi",
-        description: `Fitur ${label} sedang dalam masa pengembangan 🚀`,
+        description: `Fitur ${label} sedang dalam masa pengembangan `,
       });
     } else {
       toast({
         title: "Informasi",
-        description: `Fitur ${label} sedang dalam masa pengembangan 🚀`,
+        description: `Fitur ${label} sedang dalam masa pengembangan `,
       });
     }
   };
@@ -277,6 +277,16 @@ export default function Sidebar({
                 </button>
 
                 <SidebarDevButton label="Mikrobiologi" />
+
+                {/* <button
+                  onClick={() => {
+                    setView("create-mikro");
+                    if (window.innerWidth < 768) setIsMobileOpen(false);
+                  }}
+                  className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-all ${currentView === "create-mikro" ? "text-[#07b8a3] bg-[#07b8a3]/10" : "text-slate-500 hover:text-slate-800 hover:bg-slate-50"}`}
+                >
+                  Mikrobiologi
+                </button> */}
               </CollapsibleContent>
             </Collapsible>
           )}

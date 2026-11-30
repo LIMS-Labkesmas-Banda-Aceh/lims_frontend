@@ -41,7 +41,6 @@ export default function FinancePrintTemplate({
 
   const isKasir = userRoles.includes("kasir");
   const jabatanText = isKasir ? "Pengelola PNBP" : "Admin";
-  // ============================================
 
   // Data yang akan muncul jika QR Code di-scan
   const qrData = JSON.stringify({

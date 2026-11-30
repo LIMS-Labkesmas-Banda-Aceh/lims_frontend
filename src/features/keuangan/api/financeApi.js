@@ -1,4 +1,3 @@
-// financeApi.js
 import api from "../../../api/axios";
 
 export const fetchFinanceDashboardData = async (period) => {

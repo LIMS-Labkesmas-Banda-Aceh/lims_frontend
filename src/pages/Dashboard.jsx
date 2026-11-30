@@ -31,6 +31,7 @@ import RegistrationDetail from "../features/registration/components/Registration
 import UserManagementPage from "../features/users/pages/UserManagementPage";
 import MasterPemeriksaan from "../features/master-pemeriksaan/pages/MasterPemeriksaanPage";
 import KeslingRegistrationForm from "../features/registration/components/KeslingRegistrationForm";
+import MikrobiologiRegistrationForm from "../features/registration/components/MikrobiologiRegistrationForm";
 
 // --- IMPORT FEATURE-BASED ---
 import LabQueue from "../features/lab/pages/LabQueue";
@@ -45,6 +46,7 @@ const VIEW_TITLES = {
   overview: "Dashboard",
   "create-klinis": "Registrasi Patologi Klinik",
   "create-kesling": "Registrasi Kesehatan Lingkungan",
+  "create-mikro": "Registrasi Mikrobiologi",
   list: "Data Pasien",
   detail: "Detail Registrasi",
   sampler: "Ambil Sampel",
@@ -384,6 +386,15 @@ export default function Dashboard() {
                   }}
                 />
               )}
+              {view === "create-mikro" && (
+                <MikrobiologiRegistrationForm
+                  onSuccess={() => {
+                    fetchMainData();
+                    setView("list");
+                  }}
+                />
+              )}
+
               {view === "list" && (
                 <div className="space-y-6 animate-fade-in">
                   <div className="flex justify-between items-center">
