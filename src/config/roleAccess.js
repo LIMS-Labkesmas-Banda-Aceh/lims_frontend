@@ -38,4 +38,5 @@ export const ROLE_PAGE_ACCESS = {
     "/validation",
     "/validasi",
   ],
+  bmn: ["/dashboard"],
 };

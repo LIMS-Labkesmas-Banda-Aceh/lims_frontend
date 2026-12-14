@@ -1,5 +1,3 @@
-// src/pages/Dashboard.jsx
-
 import { useState, useEffect, useCallback } from "react";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
@@ -32,6 +30,7 @@ import UserManagementPage from "../features/users/pages/UserManagementPage";
 import MasterPemeriksaan from "../features/master-pemeriksaan/pages/MasterPemeriksaanPage";
 import KeslingRegistrationForm from "../features/registration/components/KeslingRegistrationForm";
 import MikrobiologiRegistrationForm from "../features/registration/components/MikrobiologiRegistrationForm";
+import ReagenInventoryPage from "@/features/reagen/pages/ReagenInventoryPage";
 
 // --- IMPORT FEATURE-BASED ---
 import LabQueue from "../features/lab/pages/LabQueue";
@@ -55,6 +54,7 @@ const VIEW_TITLES = {
   management: "Laporan & Data",
   master: "Master Data",
   finance: "Keuangan",
+  gudang: "Gudang Reagen & BMHP",
   users: "User Management",
   logs: "Logs & Aktivitas",
   settings: "Pengaturan Sistem",
@@ -202,7 +202,7 @@ export default function Dashboard() {
   const hasRole = (...rolesToMatch) =>
     userRoles.some((r) => rolesToMatch.includes(r));
 
-  // 💡 AUTO-ROUTING VIEW UNTUK PETUGAS LAB MURNI
+  // AUTO-ROUTING VIEW UNTUK PETUGAS LAB MURNI & BMN MURNI
   useEffect(() => {
     if (!user) return;
     const canViewPatientData = userRoles.some((r) =>
@@ -213,8 +213,17 @@ export default function Dashboard() {
         ["lab", "lab_input", "lab_verifikator"].includes(r),
       ) && !canViewPatientData;
 
+    const isPureBmn =
+      userRoles.includes("bmn") &&
+      !canViewPatientData &&
+      !userRoles.some((r) =>
+        ["lab", "lab_input", "lab_verifikator"].includes(r),
+      );
+
     if (isPureLab) {
       setView("lab-queue");
+    } else if (isPureBmn) {
+      setView("gudang");
     }
   }, [user, userRoles]);
 
@@ -247,8 +256,28 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    fetchMainData();
-  }, [fetchMainData]);
+    if (!user) return;
+    const canViewPatientData = userRoles.some((r) =>
+      [
+        "admin",
+        "input",
+        "kasir",
+        "manajemen",
+        "kepala_labkesmas",
+        "sampler",
+        "lab",
+        "lab_input",
+        "lab_verifikator",
+        "validator",
+      ].includes(r),
+    );
+
+    if (canViewPatientData) {
+      fetchMainData();
+    } else {
+      setLoading(false);
+    }
+  }, [user, userRoles, fetchMainData]);
 
   const handleChangeView = useCallback(
     async (newView, item = null) => {
@@ -361,15 +390,30 @@ export default function Dashboard() {
             </div>
           ) : (
             <div className="max-w-7xl mx-auto">
-              {view === "overview" && (
-                <DashboardOverview
-                  data={registrations}
-                  stats={stats}
-                  onChangeView={handleChangeView}
-                  onRefresh={fetchMainData}
-                  userRoles={userRoles}
-                />
-              )}
+              {view === "overview" &&
+                (hasRole("bmn") &&
+                !hasRole(
+                  "admin",
+                  "input",
+                  "kasir",
+                  "sampler",
+                  "lab",
+                  "lab_input",
+                  "lab_verifikator",
+                  "validator",
+                  "manajemen",
+                  "kepala_labkesmas",
+                ) ? (
+                  <ReagenInventoryPage />
+                ) : (
+                  <DashboardOverview
+                    data={registrations}
+                    stats={stats}
+                    onChangeView={handleChangeView}
+                    onRefresh={fetchMainData}
+                    userRoles={userRoles}
+                  />
+                ))}
               {view === "create-klinis" && (
                 <RegistrationForm
                   onSuccess={() => {
@@ -424,6 +468,7 @@ export default function Dashboard() {
                   onBack={() => setView("list")}
                 />
               )}
+              {view === "gudang" && <ReagenInventoryPage />}
               {view === "lab-queue" && (
                 <LabQueue onRefreshStats={fetchMainData} />
               )}

@@ -121,6 +121,7 @@ export const AuthProvider = ({ children }) => {
       "validator",
       "kasir",
       "manajemen",
+      "bmn",
     );
     return isManager && !hasOperationalRole;
   }, [user, hasRole]);

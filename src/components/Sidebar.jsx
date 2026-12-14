@@ -20,6 +20,7 @@ import {
   Settings,
   History,
   ChevronLeft,
+  Package,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/api/axios";
@@ -210,28 +211,44 @@ export default function Sidebar({
             Menu Utama
           </p>
 
-          <button
-            onClick={() => {
-              setView("overview");
-              if (window.innerWidth < 768) setIsMobileOpen(false);
-            }}
-            className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${currentView === "overview" ? "bg-[#07b8a3]/10 text-[#07b8a3] shadow-sm" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}
-          >
-            <div className="flex items-center gap-3">
-              <LayoutDashboard
-                size={20}
-                className={
-                  currentView === "overview"
-                    ? "text-[#07b8a3]"
-                    : "text-slate-400 group-hover:text-slate-600"
-                }
-              />{" "}
-              Dashboard
-            </div>
-            {currentView === "overview" && (
-              <ChevronRight size={16} className="text-[#07b8a3]" />
-            )}
-          </button>
+          {!(
+            hasRole("bmn") &&
+            !hasRole(
+              "admin",
+              "input",
+              "kasir",
+              "sampler",
+              "lab",
+              "lab_input",
+              "lab_verifikator",
+              "validator",
+              "manajemen",
+              "kepala_labkesmas",
+            )
+          ) && (
+            <button
+              onClick={() => {
+                setView("overview");
+                if (window.innerWidth < 768) setIsMobileOpen(false);
+              }}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${currentView === "overview" ? "bg-[#07b8a3]/10 text-[#07b8a3] shadow-sm" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}
+            >
+              <div className="flex items-center gap-3">
+                <LayoutDashboard
+                  size={20}
+                  className={
+                    currentView === "overview"
+                      ? "text-[#07b8a3]"
+                      : "text-slate-400 group-hover:text-slate-600"
+                  }
+                />{" "}
+                Dashboard
+              </div>
+              {currentView === "overview" && (
+                <ChevronRight size={16} className="text-[#07b8a3]" />
+              )}
+            </button>
+          )}
 
           {hasRole("input", "admin") && (
             <Collapsible
@@ -239,21 +256,19 @@ export default function Sidebar({
               onOpenChange={setIsRegistrasiOpen}
               className="space-y-1"
             >
-              <CollapsibleTrigger asChild>
-                <button className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-900 transition-all duration-200 group shrink-0">
-                  <div className="flex items-center gap-3">
-                    <PlusCircle
-                      size={20}
-                      className="text-slate-400 group-hover:text-slate-600"
-                    />{" "}
-                    Registrasi Baru
-                  </div>
-                  {isRegistrasiOpen ? (
-                    <ChevronDown size={16} className="text-slate-400" />
-                  ) : (
-                    <ChevronRight size={16} className="text-slate-400" />
-                  )}
-                </button>
+              <CollapsibleTrigger className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-900 transition-all duration-200 group shrink-0">
+                <div className="flex items-center gap-3">
+                  <PlusCircle
+                    size={20}
+                    className="text-slate-400 group-hover:text-slate-600"
+                  />{" "}
+                  Registrasi Baru
+                </div>
+                {isRegistrasiOpen ? (
+                  <ChevronDown size={16} className="text-slate-400" />
+                ) : (
+                  <ChevronRight size={16} className="text-slate-400" />
+                )}
               </CollapsibleTrigger>
               <CollapsibleContent className="pl-4 pr-1 py-1 space-y-1 border-l-2 border-[#07b8a3]/20 ml-4 data-[state=open]:animate-slide-down data-[state=closed]:animate-slide-up">
                 <button
@@ -275,10 +290,10 @@ export default function Sidebar({
                 >
                   Kesehatan Lingkungan
                 </button>
+                {/* 
+                <SidebarDevButton label="Mikrobiologi" /> */}
 
-                <SidebarDevButton label="Mikrobiologi" />
-
-                {/* <button
+                <button
                   onClick={() => {
                     setView("create-mikro");
                     if (window.innerWidth < 768) setIsMobileOpen(false);
@@ -286,7 +301,7 @@ export default function Sidebar({
                   className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-all ${currentView === "create-mikro" ? "text-[#07b8a3] bg-[#07b8a3]/10" : "text-slate-500 hover:text-slate-800 hover:bg-slate-50"}`}
                 >
                   Mikrobiologi
-                </button> */}
+                </button>
               </CollapsibleContent>
             </Collapsible>
           )}
@@ -493,6 +508,35 @@ export default function Sidebar({
                 </div>
               </button>
             </>
+          )}
+
+          {hasRole("bmn", "admin", "manajemen", "kepala_labkesmas", "lab") && (
+            <button
+              onClick={() => {
+                setView("gudang");
+                if (window.innerWidth < 768) setIsMobileOpen(false);
+              }}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${
+                currentView === "gudang"
+                  ? "bg-[#07b8a3]/10 text-[#07b8a3] shadow-sm"
+                  : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <Package
+                  size={20}
+                  className={
+                    currentView === "gudang"
+                      ? "text-[#07b8a3]"
+                      : "text-slate-400 group-hover:text-slate-600"
+                  }
+                />{" "}
+                Gudang Reagen
+              </div>
+              {currentView === "gudang" && (
+                <ChevronRight size={16} className="text-[#07b8a3]" />
+              )}
+            </button>
           )}
         </div>
 

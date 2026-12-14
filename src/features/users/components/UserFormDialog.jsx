@@ -32,6 +32,7 @@ const AVAILABLE_ROLES = [
   { id: "sampler", label: "Sampler (Sampel)" },
   { id: "lab", label: "Lab (Pemeriksaan / Analis)" }, // Role Lab Utama
   { id: "validator", label: "Validator (Dokter / Verifikator)" },
+  { id: "bmn", label: "Gudang (Reagen & BMHP)" },
   { id: "manajemen", label: "Manajemen" },
   { id: "admin", label: "Admin (Full Akses)" },
   { id: "kepala_labkesmas", label: "Kepala Lab" },

@@ -18,6 +18,8 @@ export default function UserTable({ users, loading, onEdit, onDelete }) {
         return "destructive";
       case "lab":
         return "default";
+      case "BMN":
+        return "outline";
       case "validator":
         return "secondary";
       case "kasir":
