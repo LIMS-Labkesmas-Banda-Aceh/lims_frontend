@@ -703,7 +703,7 @@ export default function RegistrationForm({ onSuccess }) {
                 )}
               </div>
               <FormInput
-                label="Dokter Pengirim"
+                label="Dokter Pemeriksa"
                 name="dokter"
                 value={form.dokter}
                 onChange={handleChange}

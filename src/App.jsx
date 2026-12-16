@@ -15,6 +15,7 @@ import LandingPage from "./features/landing/pages/LandingPage";
 import DataManagement from "./features/data-management/pages/DataManagement";
 import MasterPemeriksaan from "./features/master-pemeriksaan/pages/MasterPemeriksaanPage";
 import PublicTrackingPage from "./pages/PublicTracking";
+import PublicAmbilBarang from "./pages/PublicAmbilBarang";
 
 import Login from "./features/auth/pages/login";
 import Dashboard from "./pages/Dashboard";
@@ -75,6 +76,7 @@ function App() {
           {/* Public Routes */}
           <Route path="/" element={<LandingPage />} />
           <Route path="/cek-status" element={<PublicTrackingPage />} />
+          <Route path="/ambil-barang" element={<PublicAmbilBarang />} />
           <Route
             path="/login"
             element={
