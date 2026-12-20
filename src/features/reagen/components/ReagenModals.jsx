@@ -43,11 +43,9 @@ export function CreateReagenModal({
         <form onSubmit={onSubmit} className="space-y-3 py-2">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs font-bold">
-                Kode Katalog (Opsional)
-              </Label>
+              <Label className="text-xs font-bold">Kode Instalasi</Label>
               <Input
-                placeholder="Auto: RGN-0001 / BMH-0001"
+                placeholder="IPK-0001 / IMB-0001"
                 value={form.kode_reagen}
                 onChange={(e) =>
                   setForm({ ...form, kode_reagen: e.target.value })
@@ -358,7 +356,7 @@ export function StockInModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label className="text-xs font-bold">
-                Nomor Lot / Batch (Opsional)
+                Nomor Lot / Batch 
               </Label>
               <Input
                 placeholder="Kosongkan jika non-lot"

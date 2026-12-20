@@ -155,16 +155,10 @@ export default function LHUPrintTemplate({ data }) {
 
   const displayKodeLab = cleanText(appSettings.kodeLaboratorium || "-");
 
-  const qrValidationData = JSON.stringify({
-    rs: "BLKM Banda Aceh",
-    reg: data.no_reg,
-    lab_id: data.no_sampel_lab,
-    pasien: cleanText(data.nama_pasien),
-    status: "VALIDATED",
-    verifikator: cleanText(data.verifikator || "-"),
-    validator: validatorName,
-    date: data.validated_at || new Date().toISOString(),
-  });
+  const frontendUrl = import.meta.env.VITE_APP_URL || window.location.origin;
+  const qrValidationData = data.verify_token
+    ? `${frontendUrl}/verifikasi/${encodeURIComponent(data.no_reg)}/${data.verify_token}`
+    : `${frontendUrl}/tracking`;
 
   const formatTimeStr = (dateString) => {
     if (!dateString) return "-";
@@ -207,7 +201,7 @@ export default function LHUPrintTemplate({ data }) {
 
       {/*  KOP SURAT  */}
       {appSettings.useKopSurat && (
-        <div className="w-full mb-2">
+        <div className="w-full mb-5">
           <img
             src={kopMailImg}
             alt="Kop Surat"
@@ -219,10 +213,10 @@ export default function LHUPrintTemplate({ data }) {
         </div>
       )}
 
-      {!appSettings.useKopSurat && <div className="pt-2"></div>}
+      {!appSettings.useKopSurat && <div className="pt-4"></div>}
 
-      <h3 className="text-center font-bold text-sm mb-3 mt-1">
-        LAPORAN HASIL PEMERIKSAAN LABORATORIUM
+      <h3 className="text-center font-bold text-sm mb-4 mt-3">
+        LAPORAN HASIL PEMERIKSAAN/PENGUJIAN LABORATORIUM
       </h3>
 
       {/* DATA PASIEN  */}
@@ -438,34 +432,43 @@ export default function LHUPrintTemplate({ data }) {
         </tbody>
       </table>
 
-      {/* 4. FOOTER TTD & QR CODE */}
-      <div className="flex w-full justify-between keep-together mt-4">
-        {/* KIRI: INFO VALIDATOR */}
-        <div className="text-xs mb-4">
-          <table>
-            <tbody>
-              <tr>
-                <td className="pr-4 whitespace-nowrap">Pemeriksa</td>
-                <td>: {cleanText(data.pemeriksa)}</td>
-              </tr>
-              <tr>
-                <td className="pr-4 whitespace-nowrap">Verifikator</td>
-                <td>: {cleanText(data.verifikator)}</td>
-              </tr>
-              <tr>
-                <td className="pr-4 whitespace-nowrap">Validator</td>
-                <td>: {cleanText(data.validator || "Belum divalidasi")}</td>
-              </tr>
-              <tr>
-                <td className="pr-4 whitespace-nowrap">Tanggal Validasi</td>
-                <td>
-                  : {data.validated_at ? formatDate(data.validated_at) : "-"}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <div className="text-xs mb-4">
+        <table>
+          <tbody>
+            <tr>
+              <td className="pr-4 whitespace-nowrap">Diverifikasi oleh</td>
+              <td>: {cleanText(data.verifikator)}</td>
+            </tr>
+            <tr>
+              <td className="pr-4 whitespace-nowrap">Tanggal</td>
+              <td>
+                : {data.validated_at ? formatDate(data.validated_at) : "-"}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
+      {/* 4. CATATAN */}
+      <div className="keep-together mt-2 mb-5 text-[10px] leading-relaxed">
+        <p className="font-bold">Catatan :</p>
+        <ol className="list-decimal list-inside ml-1">
+          <li>Hasil uji ini hanya berlaku untuk spesimen yang diuji</li>
+          <li>
+            Laporan Hasil Uji (LHU) ini tidak boleh digandakan dan BLKM Banda
+            Aceh hanya bertanggung jawab atas data yang tersaji dalam dokumen
+            utuh
+          </li>
+          <li>
+            Laboratorium melayani pengaduan/komplain maksimal 1 (satu) Minggu
+            terhitung dari penyerahan LHU
+          </li>
+          <li>(*) Parameter terakreditasi</li>
+        </ol>
+      </div>
+
+      {/* 5. FOOTER TTD & QR CODE */}
+      <div className="flex w-full justify-end keep-together mt-4">
         {/* KANAN: KOTAK TTD */}
         <div className="flex flex-col items-center justify-center text-center w-60 text-xs">
           <p>
