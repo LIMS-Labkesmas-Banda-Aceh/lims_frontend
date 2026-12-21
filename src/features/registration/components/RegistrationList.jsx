@@ -21,8 +21,18 @@ import PropTypes from "prop-types";
 import { useNavigate } from "react-router-dom";
 import { getDetailedAge } from "../../../utils/ageHelper.js";
 
-// --- Shadcn Components ---
+// --- Shadcn UI Components ---
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,14 +45,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-// Helper Toast Adapter
 const showToast = (type, title, description) => {
   if (typeof toast.add === "function") {
-    toast.add({
-      type,
-      title,
-      description,
-    });
+    toast.add({ type, title, description });
   } else {
     toast({
       variant: type === "error" ? "destructive" : "default",
@@ -80,7 +85,7 @@ export default function RegistrationList({
     fetchInstalasi();
   }, []);
 
-  const [rowsLimit, setRowsLimit] = useState(isDashboard ? 5 : 25);
+  const [rowsLimit] = useState(isDashboard ? 5 : 25);
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
@@ -250,41 +255,52 @@ export default function RegistrationList({
   const PaymentBadge = ({ statusPembayaran }) => {
     if (statusPembayaran === "gratis") {
       return (
-        <span className="bg-purple-100 text-purple-700 px-2 py-0.5 rounded text-[9px] font-bold border border-purple-200">
+        <Badge
+          variant="outline"
+          className="h-5 px-2 justify-center bg-purple-50 text-purple-700 border-purple-200 text-[9px] font-bold rounded whitespace-nowrap"
+        >
           GRATIS
-        </span>
+        </Badge>
       );
     }
-    if (statusPembayaran === "sudah_bayar") {
+    if (statusPembayaran === "sudah_bayar" || statusPembayaran === "lunas") {
       return (
-        <span className="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded text-[9px] font-bold border border-emerald-200">
+        <Badge
+          variant="outline"
+          className="h-5 px-2 justify-center bg-teal-50 text-[#058172] border-teal-200 text-[9px] font-bold rounded whitespace-nowrap"
+        >
           SUDAH BAYAR
-        </span>
+        </Badge>
       );
     }
     return (
-      <span className="bg-rose-100 text-rose-700 px-2 py-0.5 rounded text-[9px] font-bold border border-rose-200 animate-pulse">
+      <Badge
+        variant="outline"
+        className="h-5 px-2 justify-center bg-rose-50 text-rose-700 border-rose-200 text-[9px] font-bold rounded whitespace-nowrap"
+      >
         BELUM BAYAR
-      </span>
+      </Badge>
     );
   };
 
   const StatusBadge = ({ status }) => {
     const styles = {
-      selesai: "bg-green-100 text-green-700 border-green-200",
+      selesai: "bg-teal-50 text-[#058172] border-teal-200",
       terdaftar: "bg-blue-50 text-blue-700 border-blue-200",
       diterima_lab: "bg-indigo-50 text-indigo-700 border-indigo-200",
-      proses_lab: "bg-yellow-50 text-yellow-700 border-yellow-200",
+      proses_lab: "bg-amber-50 text-amber-700 border-amber-200",
       selesai_uji: "bg-purple-50 text-purple-700 border-purple-200",
     };
-    const style = styles[status] || "bg-gray-100 text-gray-600 border-gray-200";
+    const style =
+      styles[status] || "bg-slate-100 text-slate-600 border-slate-200";
 
     return (
-      <span
-        className={`px-2.5 py-1 rounded-full text-[10px] uppercase font-bold tracking-wide border ${style}`}
+      <Badge
+        variant="outline"
+        className={`h-6 w-28 justify-center rounded text-[10px] uppercase font-bold tracking-wide whitespace-nowrap ${style}`}
       >
         {status ? status.replace("_", " ") : "TERDAFTAR"}
-      </span>
+      </Badge>
     );
   };
 
@@ -298,129 +314,153 @@ export default function RegistrationList({
       .toUpperCase();
   };
 
-  const containerClass = isDashboard
-    ? "overflow-hidden"
-    : "bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden";
-
   return (
     <div
       className={
-        isDashboard
-          ? ""
-          : "max-w-7xl mx-auto space-y-6 animate-fade-in p-2 md:p-0"
+        isDashboard ? "" : "max-w-7xl mx-auto space-y-4 animate-fade-in"
       }
     >
       {!isDashboard && (
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-4">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div className="flex items-center gap-4">
-              <div className="p-3 bg-blue-50 rounded-xl text-blue-600">
-                <FileText size={28} />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-gray-800 tracking-tight">
-                  Data Registrasi
-                </h2>
-                <p className="text-gray-500 text-sm font-medium">
-                  Kelola data pendaftaran pasien dan status pemeriksaan.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 w-full md:w-auto">
-              <div className="relative group w-full md:w-40">
-                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-                  <ArrowUpDown size={16} />
+        <Card className="border-slate-200 shadow-sm">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 bg-[#07b8a3]/10 rounded-xl text-[#07b8a3]">
+                  <FileText size={22} />
                 </div>
-                <select
-                  className="w-full pl-9 pr-8 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-semibold text-gray-600 appearance-none cursor-pointer hover:bg-gray-50 transition-all shadow-sm"
-                  value={sortOrder}
-                  onChange={(e) => setSortOrder(e.target.value)}
-                >
-                  <option value="desc">Terbaru</option>
-                  <option value="asc">Terlama</option>
-                </select>
+                <div>
+                  <h2 className="text-base font-extrabold text-slate-800 tracking-tight">
+                    Data Registrasi
+                  </h2>
+                  <p className="text-slate-500 text-xs font-medium">
+                    Kelola data pendaftaran pasien dan status pemeriksaan.
+                  </p>
+                </div>
               </div>
 
-              <div className="relative w-full md:w-64">
-                <Search
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                  size={18}
-                />
-                <input
-                  type="text"
-                  placeholder="Cari Nama / No. Reg..."
-                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm shadow-sm"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full lg:w-auto">
+                <div className="relative w-full sm:w-36">
+                  <Select value={sortOrder} onValueChange={setSortOrder}>
+                    <SelectTrigger className="h-9 w-full pl-8 text-xs font-semibold border-slate-200 bg-slate-50 hover:bg-white focus:ring-[#07b8a3]">
+                      <ArrowUpDown
+                        size={13}
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                      />
+                      <SelectValue placeholder="Urutkan" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="desc">Terbaru</SelectItem>
+                      <SelectItem value="asc">Terlama</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="relative flex-1 sm:w-64 w-full">
+                  <Search
+                    size={14}
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+                  <Input
+                    type="text"
+                    placeholder="Cari Nama / No. Reg..."
+                    className="h-9 pl-8 text-xs bg-slate-50 hover:bg-white border-slate-200 focus-visible:ring-[#07b8a3]"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto pt-2 border-t border-gray-100 custom-scrollbar">
-            <Filter size={16} className="text-gray-400 shrink-0 mr-2" />
-            <button
-              onClick={() => setSelectedInstalasiFilter("")}
-              className={`whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
-                selectedInstalasiFilter === ""
-                  ? "bg-cyan-50 border-cyan-200 text-cyan-700 shadow-sm"
-                  : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
-              }`}
-            >
-              SEMUA INSTALASI
-            </button>
-            {instalasiList.map((inst) => (
-              <button
-                key={inst.id}
-                onClick={() => setSelectedInstalasiFilter(inst.id)}
-                className={`whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium border flex items-center gap-2 transition-all ${
-                  selectedInstalasiFilter === inst.id
-                    ? "bg-cyan-50 border-cyan-200 text-cyan-700 shadow-sm"
-                    : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
-                }`}
-              >
-                {inst.kode_sampel && (
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-200 text-cyan-800">
-                    {inst.kode_sampel}
-                  </span>
-                )}
-                {inst.nama_instalasi.toUpperCase()}
-              </button>
-            ))}
-          </div>
-        </div>
+            {instalasiList.length > 0 && (
+              <div className="flex items-center gap-1.5 overflow-x-auto pt-3 border-t border-slate-100 custom-scrollbar">
+                <Filter size={13} className="text-slate-400 shrink-0 mr-1" />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={
+                    selectedInstalasiFilter === "" ? "default" : "outline"
+                  }
+                  onClick={() => setSelectedInstalasiFilter("")}
+                  className={`h-7 px-3 text-[10.5px] font-bold whitespace-nowrap ${
+                    selectedInstalasiFilter === ""
+                      ? "bg-[#07b8a3] hover:bg-[#058172] text-white border-[#07b8a3]"
+                      : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  SEMUA INSTALASI
+                </Button>
+                {instalasiList.map((inst) => (
+                  <Button
+                    key={inst.id}
+                    type="button"
+                    size="sm"
+                    variant={
+                      selectedInstalasiFilter === inst.id
+                        ? "default"
+                        : "outline"
+                    }
+                    onClick={() => setSelectedInstalasiFilter(inst.id)}
+                    className={`h-7 px-3 text-[10.5px] font-bold whitespace-nowrap gap-1.5 ${
+                      selectedInstalasiFilter === inst.id
+                        ? "bg-[#07b8a3] hover:bg-[#058172] text-white border-[#07b8a3]"
+                        : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                    }`}
+                  >
+                    {inst.kode_sampel && (
+                      <span
+                        className={`px-1 py-0.2 rounded text-[9px] font-bold ${
+                          selectedInstalasiFilter === inst.id
+                            ? "bg-white/20 text-white"
+                            : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        {inst.kode_sampel}
+                      </span>
+                    )}
+                    {inst.nama_instalasi.toUpperCase()}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       )}
 
-      <div className={containerClass}>
+      <Card
+        className={
+          isDashboard
+            ? "border-0 shadow-none rounded-none overflow-hidden"
+            : "border-slate-200 shadow-sm overflow-hidden"
+        }
+      >
         <div className="overflow-x-auto min-h-[150px]">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50/50 border-b border-gray-200">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-100 border-b border-slate-200">
               <tr>
-                <th className="px-6 py-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-2.5 text-[10.5px] font-bold text-slate-600 uppercase tracking-wider">
                   Info Pasien
                 </th>
-                <th className="px-6 py-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-2.5 text-[10.5px] font-bold text-slate-600 uppercase tracking-wider">
                   No. Reg & Info
                 </th>
-                <th className="px-6 py-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-2.5 text-[10.5px] font-bold text-slate-600 uppercase tracking-wider">
                   Pemeriksaan
                 </th>
-                <th className="px-6 py-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-2.5 text-[10.5px] font-bold text-slate-600 uppercase tracking-wider">
                   Status
                 </th>
-                <th className="px-6 py-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-center">
+                <th className="px-4 py-2.5 text-[10.5px] font-bold text-slate-600 uppercase tracking-wider text-center w-36">
                   Aksi
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-slate-100">
               {paginatedData.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="py-12">
+                  <td colSpan={5} className="py-12">
                     <div className="flex flex-col items-center justify-center text-center">
-                      <Search size={30} className="text-gray-300 mb-2" />
-                      <p className="text-gray-400 text-sm">
+                      <Search size={26} className="text-slate-300 mb-2" />
+                      <p className="text-slate-400 text-xs font-medium">
                         Tidak ada data registrasi ditemukan.
                       </p>
                     </div>
@@ -440,54 +480,52 @@ export default function RegistrationList({
                   return (
                     <tr
                       key={item.id}
-                      className="hover:bg-blue-50/30 transition-colors group"
+                      className="hover:bg-slate-50 transition-colors"
                     >
                       {/* Info Pasien */}
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-4">
-                          <div className="w-10 h-10 rounded-xl bg-linear-to-br from-blue-100 to-cyan-100 flex items-center justify-center text-blue-600 font-bold text-xs border border-blue-100 shrink-0">
+                      <td className="px-4 py-3 align-top">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 font-bold text-[11px] border border-slate-200 shrink-0">
                             {getInitials(namaDisplay)}
                           </div>
                           <div>
-                            <div className="font-bold text-gray-900 leading-tight">
+                            <div className="font-bold text-slate-800 text-xs leading-tight">
                               {namaDisplay}
                             </div>
-                            <div className="flex items-center gap-2 mt-1 text-xs text-gray-500">
-                              <span className="font-medium text-cyan-700">
-                                {getDetailedAge(
-                                  item.tgl_lahir,
-                                  item.tgl_daftar,
-                                ) || (item.umur ? `${item.umur} Thn` : "-")}
-                              </span>
+                            <div className="mt-1 text-[11px] font-semibold text-[#058172]">
+                              {getDetailedAge(
+                                item.tgl_lahir,
+                                item.tgl_daftar,
+                              ) || (item.umur ? `${item.umur} Thn` : "-")}
                             </div>
                           </div>
                         </div>
                       </td>
 
                       {/* No Reg & Info */}
-                      <td className="px-6 py-4">
-                        <div className="flex flex-col items-start gap-1.5">
-                          <span className="font-mono text-xs font-bold text-gray-700 bg-gray-100 px-2 py-0.5 rounded border border-gray-200">
+                      <td className="px-4 py-3 align-top">
+                        <div className="flex flex-col items-start gap-1">
+                          <span className="inline-flex h-5 items-center font-mono text-[10.5px] font-bold text-slate-700 bg-slate-100 px-2 rounded border border-slate-200">
                             {item.no_reg}
                           </span>
-                          <div className="text-[10px] text-gray-500 font-medium">
+                          <div className="text-[10.5px] text-slate-500 font-medium">
                             Sampel:{" "}
-                            <span className="text-gray-700 font-semibold">
+                            <span className="text-slate-700 font-semibold font-mono">
                               {noSampelDisplay}
                             </span>
                           </div>
-                          <div className="flex flex-col gap-0.5 mt-0.5">
-                            <div className="flex items-center gap-1 text-[10px] text-gray-500">
+                          <div className="flex flex-col gap-0.5">
+                            <div className="flex items-center gap-1 text-[10.5px] text-slate-500">
                               <CalendarDays
-                                size={10}
-                                className="text-gray-400"
+                                size={11}
+                                className="text-slate-400"
                               />
                               {formatDateList(tglDaftar)}
                             </div>
-                            <div className="flex items-center gap-1 text-[10px] text-gray-500">
-                              <MapPin size={10} className="text-gray-400" />
+                            <div className="flex items-center gap-1 text-[10.5px] text-slate-500">
+                              <MapPin size={11} className="text-slate-400" />
                               Asal:{" "}
-                              <span className="font-semibold text-gray-600">
+                              <span className="font-semibold text-slate-700">
                                 {asalSampel}
                               </span>
                             </div>
@@ -496,16 +534,16 @@ export default function RegistrationList({
                       </td>
 
                       {/* Pemeriksaan */}
-                      <td className="px-6 py-4">
+                      <td className="px-4 py-3 align-top">
                         <div
-                          className="max-w-[180px] truncate font-medium text-gray-800 text-sm"
+                          className="max-w-[200px] truncate font-semibold text-slate-800 text-xs"
                           title={pemeriksaanDisplay}
                         >
                           {pemeriksaanDisplay}
                         </div>
-                        <div className="flex items-center gap-2 mt-1">
-                          <div className="flex items-center gap-1 text-cyan-700 font-bold text-[11px]">
-                            <Wallet size={10} />
+                        <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                          <div className="flex items-center gap-1 text-[#058172] font-bold text-[11px]">
+                            <Wallet size={11} />
                             {formatRupiah(item.total_biaya)}
                           </div>
                           <PaymentBadge
@@ -515,14 +553,13 @@ export default function RegistrationList({
                       </td>
 
                       {/* Status */}
-                      <td className="px-6 py-4">
+                      <td className="px-4 py-3 align-top">
                         <StatusBadge status={item.status} />
                       </td>
 
                       {/* Aksi */}
-                      <td className="px-6 py-4 text-center">
+                      <td className="px-4 py-3 align-top text-center">
                         <div className="flex justify-center items-center gap-1">
-                          {/* TERUSKAN KE LAB WITH ALERT DIALOG */}
                           {!isDashboard &&
                             !isReadOnlyManager &&
                             item.status === "terdaftar" &&
@@ -533,35 +570,38 @@ export default function RegistrationList({
                                 item.status_pembayaran === "gratis")) && (
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
-                                  <button
-                                    className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-xl transition-colors"
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 text-[#07b8a3] hover:text-[#058172] hover:bg-teal-50"
                                     title="Kirim Langsung ke Lab (Sampel Rujukan)"
                                   >
-                                    <Send size={18} />
-                                  </button>
+                                    <Send size={15} />
+                                  </Button>
                                 </AlertDialogTrigger>
                                 <AlertDialogContent className="max-w-md border-slate-200 shadow-xl rounded-2xl">
                                   <AlertDialogHeader>
-                                    <AlertDialogTitle className="text-xl text-slate-800">
+                                    <AlertDialogTitle className="text-base font-extrabold text-slate-800">
                                       Kirim Sampel ke Lab?
                                     </AlertDialogTitle>
-                                    <AlertDialogDescription className="text-slate-600 text-[15px] leading-relaxed">
+                                    <AlertDialogDescription className="text-slate-600 text-xs leading-relaxed">
                                       Apakah sampel fisik untuk Registrasi{" "}
-                                      <strong className="text-emerald-700">
+                                      <strong className="text-[#058172]">
                                         {item.no_reg}
                                       </strong>{" "}
                                       sudah lengkap dan siap dikirim?
                                     </AlertDialogDescription>
                                   </AlertDialogHeader>
                                   <AlertDialogFooter>
-                                    <AlertDialogCancel className="font-bold border-slate-200">
+                                    <AlertDialogCancel className="h-9 text-xs font-bold border-slate-200">
                                       Batal
                                     </AlertDialogCancel>
                                     <AlertDialogAction
                                       onClick={() =>
                                         handleSendToLab(item.id, item.no_reg)
                                       }
-                                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                                      className="h-9 text-xs bg-[#07b8a3] hover:bg-[#058172] text-white font-bold"
                                     >
                                       Ya, Teruskan
                                     </AlertDialogAction>
@@ -570,13 +610,16 @@ export default function RegistrationList({
                               </AlertDialog>
                             )}
 
-                          <button
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
                             onClick={() => onViewDetail(item)}
-                            className="p-2 text-blue-600 hover:bg-blue-50 rounded-xl transition-colors"
+                            className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
                             title="Lihat Detail"
                           >
-                            <Eye size={18} />
-                          </button>
+                            <Eye size={15} />
+                          </Button>
 
                           {!isDashboard && !isReadOnlyManager && (
                             <>
@@ -596,13 +639,16 @@ export default function RegistrationList({
                                 if (!canEdit) return null;
 
                                 return (
-                                  <button
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
                                     onClick={() => handleEdit(item.id)}
-                                    className="p-2 text-amber-500 hover:bg-amber-50 rounded-xl transition-colors"
+                                    className="h-8 w-8 text-amber-600 hover:text-amber-700 hover:bg-amber-50"
                                     title="Edit Registrasi"
                                   >
-                                    <Edit size={18} />
-                                  </button>
+                                    <Edit size={15} />
+                                  </Button>
                                 );
                               })()}
 
@@ -623,19 +669,22 @@ export default function RegistrationList({
                                 return (
                                   <AlertDialog key={`delete-${item.id}`}>
                                     <AlertDialogTrigger asChild>
-                                      <button
-                                        className="p-2 text-red-500 hover:bg-red-50 rounded-xl transition-colors"
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50"
                                         title="Hapus Registrasi"
                                       >
-                                        <Trash2 size={18} />
-                                      </button>
+                                        <Trash2 size={15} />
+                                      </Button>
                                     </AlertDialogTrigger>
                                     <AlertDialogContent className="max-w-md border-slate-200 shadow-xl rounded-2xl">
                                       <AlertDialogHeader>
-                                        <AlertDialogTitle className="text-xl text-slate-800">
+                                        <AlertDialogTitle className="text-base font-extrabold text-slate-800">
                                           Hapus Registrasi?
                                         </AlertDialogTitle>
-                                        <AlertDialogDescription className="text-slate-600 text-[15px] leading-relaxed">
+                                        <AlertDialogDescription className="text-slate-600 text-xs leading-relaxed">
                                           Apakah Anda yakin ingin menghapus data
                                           registrasi{" "}
                                           <strong className="text-red-600">
@@ -645,14 +694,14 @@ export default function RegistrationList({
                                         </AlertDialogDescription>
                                       </AlertDialogHeader>
                                       <AlertDialogFooter>
-                                        <AlertDialogCancel className="font-bold border-slate-200">
+                                        <AlertDialogCancel className="h-9 text-xs font-bold border-slate-200">
                                           Batal
                                         </AlertDialogCancel>
                                         <AlertDialogAction
                                           onClick={() =>
                                             handleDelete(item.id, item.no_reg)
                                           }
-                                          className="bg-red-600 hover:bg-red-700 text-white font-bold"
+                                          className="h-9 text-xs bg-red-600 hover:bg-red-700 text-white font-bold"
                                         >
                                           Ya, Hapus
                                         </AlertDialogAction>
@@ -674,32 +723,38 @@ export default function RegistrationList({
         </div>
 
         {processedData.length > 0 && (
-          <div className="bg-gray-50/50 px-6 py-4 border-t border-gray-100 flex justify-between items-center text-xs font-bold text-gray-500">
+          <div className="bg-slate-50 px-4 py-3 border-t border-slate-200 flex justify-between items-center text-[11px] font-bold text-slate-500">
             <span>Total: {processedData.length} Data</span>
             <div className="flex items-center gap-2">
-              <button
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-7 w-7 border-slate-200 text-slate-600"
                 onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 disabled:opacity-50"
               >
-                <ChevronLeft size={14} />
-              </button>
-              <span>
+                <ChevronLeft size={13} />
+              </Button>
+              <span className="px-1.5">
                 Hal {currentPage} / {totalPages}
               </span>
-              <button
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-7 w-7 border-slate-200 text-slate-600"
                 onClick={() =>
                   setCurrentPage((prev) => Math.min(totalPages, prev + 1))
                 }
                 disabled={currentPage === totalPages}
-                className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 disabled:opacity-50"
               >
-                <ChevronRight size={14} />
-              </button>
+                <ChevronRight size={13} />
+              </Button>
             </div>
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

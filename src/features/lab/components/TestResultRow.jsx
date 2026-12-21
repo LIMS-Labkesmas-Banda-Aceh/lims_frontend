@@ -1,7 +1,6 @@
-// src/features/lab/components/TestResultRow.jsx
-
 import React from "react";
 import { AlertCircle, ArrowUp, ArrowDown } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import {
   parseRefConfig,
   getDisplayRefRange,
@@ -15,47 +14,50 @@ export default function TestResultRow({
   saving,
   onInputChange,
 }) {
-  // 1. Cari nilai rujukan valid dan tentukan gender pasien (Prioritas dari prop modal)
   const validRef = getValidReference(test);
   const config = parseRefConfig(validRef);
   const gender = propGender || test.jenis_kelamin || "L";
 
-  // 2. Dapatkan string tampilan rujukan sesuai gender & status analitik (High / Low / Abnormal / Normal)
   const displayRef = getDisplayRefRange(test, gender);
   const status = smartAnalyzeResult(test.nilai, test, gender);
   const isAbnormal = status !== "normal" && test.nilai;
 
-  // 3. Tentukan warna input berdasarkan status abnormal
-  const inputClass = `w-full border rounded-lg px-3 py-2 outline-none transition-all font-medium ${
+  const inputClass = `h-8 w-full text-xs font-semibold ${
     isAbnormal
-      ? "border-red-400 bg-red-50 text-red-700 focus:ring-2 focus:ring-red-500 shadow-sm"
-      : "border-gray-300 bg-white focus:ring-2 focus:ring-cyan-500"
+      ? "border-red-400 bg-red-50 text-red-700 focus-visible:ring-red-400"
+      : "border-slate-200 bg-slate-50 hover:bg-white focus-visible:ring-[#07b8a3]"
   }`;
 
   return (
     <tr
-      className={`hover:bg-cyan-50/30 transition-colors ${
-        isAbnormal ? "bg-red-50/20" : ""
+      className={`hover:bg-slate-50 transition-colors ${
+        isAbnormal ? "bg-red-50/30" : ""
       }`}
     >
-      {/* Kolom 1: Nama Parameter */}
-      <td className="py-3 pl-8 font-semibold text-gray-700">
+      {/* Parameter */}
+      <td className="py-2.5 pl-7 font-semibold text-slate-800">
         {test.parameter_name}
       </td>
 
-      {/* Kolom 2: Metode */}
-      <td className="py-3 text-gray-500 text-[10px] text-center uppercase tracking-wider">
+      {/* Metode */}
+      <td className="py-2.5 text-slate-500 text-[10px] text-center uppercase tracking-wider">
         {test.metode || "-"}
       </td>
 
-      {/* Kolom 3: Nilai Rujukan (Tampil spesifik sesuai gender pasien) */}
-      <td className="py-3 text-gray-600 text-xs font-medium">{displayRef}</td>
+      {/* Nilai Rujukan */}
+      <td className="py-2.5 text-slate-600 text-[11px] font-medium">
+        {displayRef}
+      </td>
 
-      {/* Kolom 4: Input Hasil Uji */}
-      <td className="py-3 relative px-4">
+      {/* Input Hasil Uji */}
+      <td className="py-2.5 px-3">
         {config.jenis === "kualitatif" ? (
           <select
-            className={inputClass}
+            className={`flex h-8 w-full rounded-md border px-2.5 text-xs font-semibold outline-none transition-colors cursor-pointer ${
+              isAbnormal
+                ? "border-red-400 bg-red-50 text-red-700 focus:ring-2 focus:ring-red-400"
+                : "border-slate-200 bg-slate-50 hover:bg-white text-slate-700 focus:ring-2 focus:ring-[#07b8a3]"
+            }`}
             value={test.nilai || ""}
             onChange={(e) => onInputChange(test.id, e.target.value)}
             disabled={saving}
@@ -71,7 +73,7 @@ export default function TestResultRow({
           </select>
         ) : (
           <div className="relative">
-            <input
+            <Input
               type="text"
               className={`${inputClass} pr-8`}
               value={test.nilai || ""}
@@ -81,38 +83,38 @@ export default function TestResultRow({
             />
             {status === "high" && (
               <ArrowUp
-                size={16}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-red-600 font-bold"
+                size={14}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-red-600"
               />
             )}
             {status === "low" && (
               <ArrowDown
-                size={16}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-red-600 font-bold"
+                size={14}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-red-600"
               />
             )}
             {status === "abnormal" && config.jenis !== "kuantitatif" && (
               <AlertCircle
-                size={16}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-red-600"
+                size={14}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-red-600"
               />
             )}
           </div>
         )}
       </td>
 
-      {/* Kolom 5: Satuan */}
-      <td className="py-3 text-gray-500 text-center text-xs font-mono">
+      {/* Satuan */}
+      <td className="py-2.5 text-slate-500 text-center text-[11px] font-mono">
         {test.satuan || "-"}
       </td>
 
-      {/* Kolom 6: Status Penyimpanan */}
-      <td className="py-3 text-center pr-6">
+      {/* Status */}
+      <td className="py-2.5 text-center pr-5">
         <span
-          className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${
+          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${
             test.status === "completed"
-              ? "bg-emerald-100 text-emerald-700 border border-emerald-200"
-              : "bg-gray-100 text-gray-500 border border-gray-200"
+              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+              : "bg-slate-100 text-slate-500 border-slate-200"
           }`}
         >
           {test.status === "completed" ? "Selesai" : "Draft"}

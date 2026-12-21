@@ -9,16 +9,13 @@ import {
   CheckCircle2,
   FileText,
   Calendar,
-  X,
   Eye,
   RefreshCw,
   User,
   Clock,
   ArrowUpDown,
-  ListFilter,
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
   Microscope,
   Edit2,
   Save,
@@ -33,6 +30,24 @@ import { toast } from "@/components/ui/toast";
 import { getDisplayRefRange, smartAnalyzeResult } from "../utils/testAnalyzer";
 
 // --- Shadcn UI Components ---
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,14 +60,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-// Helper Adapter Toast untuk Shadcn UI
 const showToast = (type, title, description) => {
   if (typeof toast.add === "function") {
-    toast.add({
-      type,
-      title,
-      description,
-    });
+    toast.add({ type, title, description });
   } else {
     toast({
       variant: type === "error" ? "destructive" : "default",
@@ -63,7 +73,7 @@ const showToast = (type, title, description) => {
 };
 
 export default function ValidationQueue({ onRefreshStats }) {
-  const { user, hasRole, isReadOnly: isReadOnlyManager } = useAuth();
+  const { hasRole, isReadOnly: isReadOnlyManager } = useAuth();
 
   const canValidate = hasRole("validator", "admin") && !isReadOnlyManager;
 
@@ -78,11 +88,10 @@ export default function ValidationQueue({ onRefreshStats }) {
   const [editValue, setEditValue] = useState("");
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
-  const [itemsPerPage, setItemsPerPage] = useState(25);
+  const [itemsPerPage, setItemsPerPage] = useState("25");
   const [currentPage, setCurrentPage] = useState(1);
   const [sortBy, setSortBy] = useState("newest");
 
-  // Helper parser tanggal tangguh
   const parseDate = (dateStr) => {
     if (!dateStr) return null;
     const formatted = String(dateStr).trim().replace(" ", "T");
@@ -90,7 +99,6 @@ export default function ValidationQueue({ onRefreshStats }) {
     return isNaN(d.getTime()) ? null : d;
   };
 
-  // Perhitungan durasi presisi
   const calculateDuration = (start, end, updatedAt) => {
     const startDate = parseDate(start);
     if (!startDate) return "-";
@@ -169,11 +177,13 @@ export default function ValidationQueue({ onRefreshStats }) {
   }, [filteredByTab, searchTerm, sortBy]);
 
   const paginatedData = useMemo(() => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    return processedData.slice(startIndex, startIndex + itemsPerPage);
+    const limit = Number(itemsPerPage);
+    const startIndex = (currentPage - 1) * limit;
+    return processedData.slice(startIndex, startIndex + limit);
   }, [processedData, currentPage, itemsPerPage]);
 
-  const totalPages = Math.ceil(processedData.length / itemsPerPage) || 1;
+  const totalPages =
+    Math.ceil(processedData.length / Number(itemsPerPage)) || 1;
 
   const handleOpenPreview = async (id) => {
     showToast("info", "Memuat Data", "Memuat rincian data...");
@@ -311,216 +321,249 @@ export default function ValidationQueue({ onRefreshStats }) {
   const completedCount = data.filter((i) => i.status === "selesai").length;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 animate-fade-in p-2 md:p-0">
-      {/* HEADER UTAMA */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-        <div className="flex items-center gap-4">
-          <div className="p-3 bg-emerald-50 rounded-xl text-emerald-600">
-            <FileCheck size={28} />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold text-gray-800 tracking-tight">
-              Validasi Final Hasil
-            </h2>
-            <p className="text-gray-500 text-sm font-medium">
-              Tinjau, perbaiki (jika perlu), dan ACC Final hasil uji
-              laboratorium.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-col md:flex-row items-center gap-3 w-full md:w-auto">
-          <div className="relative group w-full md:w-40">
-            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-              <ArrowUpDown size={16} />
+    <div className="max-w-7xl mx-auto space-y-4 animate-fade-in">
+      {/* HEADER & TOOLBAR */}
+      <Card className="border-slate-200 shadow-sm">
+        <CardContent className="p-4 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 bg-[#07b8a3]/10 rounded-xl text-[#07b8a3]">
+              <FileCheck size={22} />
             </div>
-            <select
-              className="w-full pl-9 pr-8 py-2 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-semibold text-gray-600 appearance-none cursor-pointer hover:bg-gray-50 transition-all"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
+            <div>
+              <h2 className="text-base font-extrabold text-slate-800 tracking-tight">
+                Validasi Final Hasil
+              </h2>
+              <p className="text-slate-500 text-xs font-medium">
+                Tinjau, perbaiki (jika perlu), dan ACC Final hasil uji
+                laboratorium.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full lg:w-auto">
+            <div className="relative w-full sm:w-40">
+              <Select value={sortBy} onValueChange={setSortBy}>
+                <SelectTrigger className="h-9 w-full pl-8 text-xs font-semibold border-slate-200 bg-slate-50 hover:bg-white focus:ring-[#07b8a3]">
+                  <ArrowUpDown
+                    size={13}
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+                  <SelectValue placeholder="Urutkan" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="newest">Terbaru</SelectItem>
+                  <SelectItem value="oldest">Terlama</SelectItem>
+                  <SelectItem value="name_asc">Nama (A-Z)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="relative flex-1 sm:w-64 w-full">
+              <Search
+                size={14}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+              <Input
+                type="text"
+                placeholder="Cari Nama / No. Reg..."
+                className="h-9 pl-8 text-xs bg-slate-50 hover:bg-white border-slate-200 focus-visible:ring-[#07b8a3]"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={fetchData}
+              className="h-9 w-9 shrink-0 border-slate-200 text-slate-600"
+              title="Refresh Data"
             >
-              <option value="newest">Terbaru</option>
-              <option value="oldest">Terlama</option>
-              <option value="name_asc">Nama (A-Z)</option>
-            </select>
-            <ChevronDown
-              size={14}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-            />
+              <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+            </Button>
           </div>
+        </CardContent>
+      </Card>
 
-          <div className="relative flex-1 md:w-64 w-full">
-            <Search
-              size={18}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-            />
-            <input
-              type="text"
-              placeholder="Cari Nama / No. Reg..."
-              className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none transition-all text-sm"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <button
-            onClick={fetchData}
-            className="p-2.5 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-600 transition-all shadow-sm hidden md:block"
-            title="Refresh Data"
-          >
-            <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
-          </button>
-        </div>
-      </div>
-
-      {/* TAB NAVIGASI */}
-      <div className="flex border-b border-gray-200 bg-white px-6 pt-2 rounded-t-2xl">
+      {/* TABS FILTER */}
+      <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200 w-fit flex-wrap gap-1">
         <button
+          type="button"
           onClick={() => setActiveTab("pending")}
-          className={`flex items-center gap-2 py-3 px-4 font-bold text-sm border-b-2 transition-all ${
+          className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
             activeTab === "pending"
-              ? "border-emerald-600 text-emerald-700 bg-emerald-50/50 rounded-t-xl"
-              : "border-transparent text-gray-500 hover:text-gray-700"
+              ? "bg-white text-[#058172] shadow-sm"
+              : "text-slate-500 hover:text-slate-700"
           }`}
         >
-          <Clock size={16} /> Menunggu Validasi
-          <span className="ml-1 px-2 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-800 font-extrabold">
+          <Clock size={14} /> Menunggu Validasi
+          <span
+            className={`ml-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold ${
+              activeTab === "pending"
+                ? "bg-[#07b8a3]/10 text-[#058172]"
+                : "bg-slate-200 text-slate-600"
+            }`}
+          >
             {pendingCount}
           </span>
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab("completed")}
-          className={`flex items-center gap-2 py-3 px-4 font-bold text-sm border-b-2 transition-all ${
+          className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
             activeTab === "completed"
-              ? "border-emerald-600 text-emerald-700 bg-emerald-50/50 rounded-t-xl"
-              : "border-transparent text-gray-500 hover:text-gray-700"
+              ? "bg-white text-[#058172] shadow-sm"
+              : "text-slate-500 hover:text-slate-700"
           }`}
         >
-          <CheckCheck size={16} /> Riwayat Validasi
-          <span className="ml-1 px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-700 font-extrabold">
+          <CheckCheck size={14} /> Riwayat Validasi
+          <span
+            className={`ml-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold ${
+              activeTab === "completed"
+                ? "bg-[#07b8a3]/10 text-[#058172]"
+                : "bg-slate-200 text-slate-600"
+            }`}
+          >
             {completedCount}
           </span>
         </button>
       </div>
 
       {/* TABEL DATA */}
-      <div className="bg-white rounded-b-2xl shadow-sm border border-gray-200 overflow-hidden border-t-0">
+      <Card className="border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto min-h-[300px]">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50/50 border-b border-gray-200">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-100 border-b border-slate-200">
               <tr>
-                <th className="px-6 py-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-2.5 text-[10.5px] font-bold text-slate-600 uppercase tracking-wider">
                   Informasi Pasien
                 </th>
-                <th className="px-6 py-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-2.5 text-[10.5px] font-bold text-slate-600 uppercase tracking-wider">
                   Detail Lab & Waktu
                 </th>
-                <th className="px-6 py-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-2.5 text-[10.5px] font-bold text-slate-600 uppercase tracking-wider">
                   Status
                 </th>
-                <th className="px-6 py-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider text-center">
+                <th className="px-4 py-2.5 text-[10.5px] font-bold text-slate-600 uppercase tracking-wider text-center w-44">
                   Aksi
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan="4" className="py-20">
-                    <div className="flex flex-col items-center justify-center gap-3">
-                      <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
-                      <p className="text-gray-400 text-sm font-medium">
-                        Memuat data validasi...
-                      </p>
-                    </div>
+                  <td colSpan={4} className="py-16 text-center">
+                    <Loader2
+                      className="animate-spin text-[#07b8a3] mx-auto mb-2"
+                      size={26}
+                    />
+                    <p className="text-slate-400 text-xs font-medium">
+                      Memuat data validasi...
+                    </p>
                   </td>
                 </tr>
               ) : paginatedData.length === 0 ? (
                 <tr>
-                  <td colSpan="4" className="py-24">
-                    <div className="flex flex-col items-center justify-center text-center">
-                      <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-4">
-                        <CheckCircle2 size={40} className="text-gray-200" />
-                      </div>
-                      <h3 className="text-gray-800 font-bold">
-                        {activeTab === "pending"
-                          ? "Semua data tervalidasi"
-                          : "Belum ada riwayat validasi"}
-                      </h3>
-                      <p className="text-gray-400 text-sm mt-1">
-                        {searchTerm
-                          ? "Tidak ada hasil pencarian."
-                          : "Tidak ada data pada kategori ini."}
-                      </p>
-                    </div>
+                  <td colSpan={4} className="py-16 text-center">
+                    <CheckCircle2
+                      size={32}
+                      className="text-slate-200 mx-auto mb-2"
+                    />
+                    <h3 className="text-slate-700 font-bold text-xs">
+                      {activeTab === "pending"
+                        ? "Semua data tervalidasi"
+                        : "Belum ada riwayat validasi"}
+                    </h3>
+                    <p className="text-slate-400 text-[11px] mt-0.5">
+                      {searchTerm
+                        ? "Tidak ada hasil pencarian."
+                        : "Tidak ada data pada kategori ini."}
+                    </p>
                   </td>
                 </tr>
               ) : (
                 paginatedData.map((item) => (
                   <tr
                     key={item.id}
-                    className="hover:bg-emerald-50/20 transition-colors group"
+                    className="hover:bg-slate-50 transition-colors"
                   >
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center text-gray-500 border border-gray-200 group-hover:border-emerald-200 transition-all shrink-0">
-                          <User size={18} />
+                    <td className="px-4 py-3.5 align-top">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 border border-slate-200 shrink-0">
+                          <User size={16} />
                         </div>
-                        <div>
-                          <div className="font-bold text-gray-900 leading-tight">
+                        <div className="space-y-1">
+                          <div className="font-bold text-slate-800 text-xs">
                             {item.nama_pasien}
                           </div>
-                          <div className="flex items-center gap-2 mt-1">
-                            <span className="font-mono text-[10px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded font-bold border border-gray-200">
-                              {item.no_reg}
-                            </span>
-                          </div>
+                          <span className="inline-flex h-5 items-center font-mono text-[10.5px] bg-slate-100 text-slate-700 px-1.5 rounded font-bold border border-slate-200">
+                            {item.no_reg}
+                          </span>
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-1.5 text-gray-700 text-xs font-semibold">
-                          <Microscope size={14} className="text-emerald-500" />{" "}
-                          ID Lab:{" "}
-                          <span className="font-mono">
+
+                    <td className="px-4 py-3.5 align-top">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-1.5 text-slate-700 text-xs font-semibold">
+                          <Microscope size={13} className="text-[#07b8a3]" />
+                          ID Lab:
+                          <span className="font-mono font-bold">
                             {item.no_sampel_lab || "-"}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1.5 text-gray-400 text-[11px]">
+                        <div className="flex items-center gap-1.5 text-slate-500 text-[11px]">
                           <Calendar size={12} />
                           {new Date(item.created_at).toLocaleDateString(
                             "id-ID",
-                            { day: "numeric", month: "short", year: "numeric" },
+                            {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            },
                           )}
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+
+                    <td className="px-4 py-3.5 align-top">
                       {item.status === "selesai_uji" ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] uppercase font-bold tracking-wide border bg-blue-50 text-blue-700 border-blue-200">
-                          <Clock size={12} /> MENUNGGU VALIDASI
-                        </span>
+                        <Badge
+                          variant="outline"
+                          className="h-6 w-[145px] justify-center gap-1 rounded text-[10px] uppercase font-bold tracking-wide bg-blue-50 text-blue-700 border-blue-200 whitespace-nowrap"
+                        >
+                          <Clock size={11} className="shrink-0" /> Menunggu
+                          Validasi
+                        </Badge>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] uppercase font-bold tracking-wide border bg-emerald-50 text-emerald-700 border-emerald-200">
-                          <CheckCircle2 size={12} /> Tervalidasi
-                        </span>
+                        <Badge
+                          variant="outline"
+                          className="h-6 w-[145px] justify-center gap-1 rounded text-[10px] uppercase font-bold tracking-wide bg-teal-50 text-[#058172] border-teal-200 whitespace-nowrap"
+                        >
+                          <CheckCircle2 size={11} className="shrink-0" />{" "}
+                          Tervalidasi
+                        </Badge>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-center">
-                      <button
+
+                    <td className="px-4 py-3.5 align-top text-center">
+                      <Button
+                        type="button"
+                        size="sm"
                         onClick={() => handleOpenPreview(item.id)}
-                        className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 shadow-md transition-all active:scale-95 mx-auto text-white ${
+                        className={`h-8 w-36 justify-center text-xs font-bold gap-1.5 mx-auto ${
                           item.status === "selesai_uji"
-                            ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-100"
-                            : "bg-gray-600 hover:bg-gray-700 shadow-gray-100"
+                            ? "bg-[#07b8a3] hover:bg-[#058172] text-white"
+                            : "bg-slate-600 hover:bg-slate-700 text-white"
                         }`}
                       >
-                        <Eye size={16} />{" "}
+                        <Eye size={13} />
                         {item.status === "selesai_uji"
                           ? "Review & ACC"
                           : "Pratinjau LHU"}
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 ))
@@ -529,422 +572,455 @@ export default function ValidationQueue({ onRefreshStats }) {
           </table>
         </div>
 
+        {/* PAGINATION FOOTER */}
         {!loading && processedData.length > 0 && (
-          <div className="bg-gray-50/50 px-6 py-4 border-t border-gray-100 flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-bold text-gray-500">
-            <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-start">
+          <div className="bg-slate-50 px-4 py-3 border-t border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-3 text-[11px] font-bold text-slate-500">
+            <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
               <span className="whitespace-nowrap">
                 Total: {processedData.length} Data
               </span>
-              <div className="flex items-center gap-2 pl-4 border-l border-gray-200">
-                <span className="text-gray-400 hidden sm:inline">
-                  Tampilkan:
-                </span>
-                <div className="relative">
-                  <select
-                    value={itemsPerPage}
-                    onChange={(e) => setItemsPerPage(Number(e.target.value))}
-                    className="bg-white border border-gray-200 text-gray-700 py-1 pl-2 pr-6 rounded-lg appearance-none cursor-pointer focus:ring-2 focus:ring-emerald-500 outline-none"
-                  >
-                    <option value={10}>10</option>
-                    <option value={25}>25</option>
-                    <option value={50}>50</option>
-                    <option value={100}>100</option>
-                  </select>
-                  <ListFilter
-                    size={12}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                  />
-                </div>
+              <div className="flex items-center gap-2 pl-3 border-l border-slate-300">
+                <span className="hidden sm:inline">Tampilkan:</span>
+                <Select
+                  value={itemsPerPage.toString()}
+                  onValueChange={(val) => setItemsPerPage(val)}
+                >
+                  <SelectTrigger className="h-7 w-16 bg-white focus:ring-[#07b8a3] font-semibold text-[11px] border-slate-200">
+                    <SelectValue placeholder="25" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="10">10</SelectItem>
+                    <SelectItem value="25">25</SelectItem>
+                    <SelectItem value="50">50</SelectItem>
+                    <SelectItem value="100">100</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
+
             <div className="flex items-center gap-2">
-              <button
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-7 w-7 border-slate-200 text-slate-600"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                <ChevronLeft size={14} />
-              </button>
-              <span className="px-2">
+                <ChevronLeft size={13} />
+              </Button>
+              <span className="px-1.5">
                 Halaman {currentPage} dari {totalPages}
               </span>
-              <button
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-7 w-7 border-slate-200 text-slate-600"
                 onClick={() =>
                   setCurrentPage((p) => Math.min(totalPages, p + 1))
                 }
                 disabled={currentPage === totalPages}
-                className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                <ChevronRight size={14} />
-              </button>
+                <ChevronRight size={13} />
+              </Button>
             </div>
           </div>
         )}
-      </div>
+      </Card>
 
-      {/* POPUP MODAL DUA MODE */}
-      {previewData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-2xl w-full max-w-5xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            {/* HEADER MODAL */}
-            <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-emerald-50 shrink-0">
-              <div>
-                <h3 className="font-bold text-lg text-gray-800 flex items-center gap-2">
-                  <FileCheck size={20} className="text-emerald-600" />{" "}
-                  {previewData.status === "selesai_uji"
-                    ? "Validasi Hasil Uji Laboratorium"
-                    : "Pratinjau Dokumen LHU (Riwayat Validasi)"}
-                </h3>
-                <p className="text-xs text-gray-500">
-                  {previewData.status === "selesai_uji"
-                    ? "Periksa kesesuaian data sebelum diterbitkan."
-                    : "Melihat dokumen LHU resmi yang telah divalidasi."}
-                </p>
-              </div>
-              <button
-                onClick={() => {
-                  setPreviewData(null);
-                  setEditingTestId(null);
-                }}
-                className="p-2 hover:bg-white rounded-full transition text-gray-500 hover:text-red-500 border border-transparent hover:border-gray-200 hover:shadow-sm"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            {/* BODY MODAL */}
-            {previewData.status === "selesai_uji" ? (
-              /* MODE 1: ANTRIAN VALIDASI (Tampilan Tabel Interaktif + Koreksi Edit) */
-              <div className="flex-1 overflow-y-auto p-6 bg-white space-y-6 custom-scrollbar">
-                <div className="bg-emerald-50/50 p-5 rounded-2xl border border-emerald-100 grid grid-cols-2 md:grid-cols-6 gap-y-4 gap-x-6">
-                  <div>
-                    <p className="text-[10px] uppercase font-bold text-gray-400 mb-0.5">
-                      Nama Pasien
-                    </p>
-                    <p className="font-bold text-gray-800">
-                      {previewData.nama_pasien}
-                    </p>
+      {/* DIALOG MODAL DUA MODE */}
+      <Dialog
+        open={Boolean(previewData)}
+        onOpenChange={(open) => {
+          if (!open && !processingAcc) {
+            setPreviewData(null);
+            setEditingTestId(null);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-5xl p-0 overflow-hidden bg-slate-50 border border-slate-200 shadow-xl rounded-2xl max-h-[90vh] flex flex-col gap-0">
+          {previewData && (
+            <>
+              {/* HEADER */}
+              <DialogHeader className="px-5 py-4 border-b border-slate-200 bg-white sticky top-0 z-10">
+                <DialogTitle className="text-base font-extrabold text-slate-800 flex items-center gap-2.5">
+                  <div className="p-1.5 rounded-lg bg-[#07b8a3]/10 text-[#07b8a3]">
+                    <FileCheck size={17} />
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase font-bold text-gray-400 mb-0.5">
-                      No. Lab / Reg
-                    </p>
-                    <p className="font-mono text-sm font-bold text-emerald-700">
-                      {previewData.no_sampel_lab || previewData.no_reg}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] uppercase font-bold text-gray-400 mb-0.5">
-                      Jenis Spesimen
-                    </p>
-                    <p className="text-sm font-semibold text-gray-700">
-                      {previewData.jenis_spesimen || "-"}
+                    <span>
+                      {previewData.status === "selesai_uji"
+                        ? "Validasi Hasil Uji Laboratorium"
+                        : "Pratinjau Dokumen LHU (Riwayat Validasi)"}
+                    </span>
+                    <p className="text-[11px] font-medium text-slate-500 mt-0.5">
+                      {previewData.status === "selesai_uji"
+                        ? "Periksa kesesuaian data sebelum diterbitkan."
+                        : "Melihat dokumen LHU resmi yang telah divalidasi."}
                     </p>
                   </div>
-                  <div>
-                    <p className="text-[10px] uppercase font-bold text-gray-400 mb-0.5">
-                      Kondisi Sampel
-                    </p>
-                    <p className="text-sm font-semibold text-gray-700">
-                      {previewData.kondisi_sampel || "-"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] uppercase font-bold text-gray-400 mb-0.5">
-                      Mulai Uji
-                    </p>
-                    <p className="text-sm font-semibold text-gray-700">
-                      {previewData.waktu_mulai_periksa
-                        ? new Date(
-                            String(previewData.waktu_mulai_periksa).replace(
-                              " ",
-                              "T",
-                            ),
-                          ).toLocaleString("id-ID", {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          }) + " WIB"
-                        : "-"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] uppercase font-bold text-gray-400 mb-0.5">
-                      Durasi Analisis
-                    </p>
-                    <p className="text-sm font-semibold text-emerald-700 bg-emerald-100/50 w-fit px-2 py-0.5 rounded border border-emerald-200">
-                      {calculateDuration(
-                        previewData.waktu_mulai_periksa,
-                        previewData.waktu_selesai_periksa,
-                        previewData.updated_at,
-                      )}
-                    </p>
-                  </div>
-                </div>
+                </DialogTitle>
+              </DialogHeader>
 
-                <div>
-                  <h4 className="font-bold text-gray-800 mb-3 flex items-center gap-2 text-sm">
-                    <FileText size={16} className="text-emerald-600" /> Detail
-                    Parameter Uji
-                  </h4>
-                  <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
-                    <table className="w-full text-sm text-left">
-                      <thead className="bg-gray-100 text-gray-600 font-bold text-[11px] uppercase tracking-wider">
-                        <tr>
-                          <th className="px-5 py-3 pl-6">Parameter</th>
-                          <th className="px-5 py-3 text-center bg-gray-200/50 w-1/3">
-                            Hasil
-                          </th>
-                          <th className="px-5 py-3">Satuan</th>
-                          <th className="px-5 py-3">Nilai Rujukan</th>
-                          <th className="px-5 py-3">Metode</th>
-                        </tr>
-                      </thead>
+              {/* BODY */}
+              {previewData.status === "selesai_uji" ? (
+                <div className="flex-1 overflow-y-auto p-5 space-y-4 custom-scrollbar">
+                  {/* INFO RINGKAS PASIEN */}
+                  <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm grid grid-cols-2 md:grid-cols-6 gap-4">
+                    <div>
+                      <p className="text-[10px] uppercase font-bold text-slate-400 mb-0.5">
+                        Nama Pasien
+                      </p>
+                      <p className="text-xs font-bold text-slate-800 truncate">
+                        {previewData.nama_pasien}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase font-bold text-slate-400 mb-0.5">
+                        No. Lab / Reg
+                      </p>
+                      <p className="font-mono text-xs font-bold text-[#058172]">
+                        {previewData.no_sampel_lab || previewData.no_reg}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase font-bold text-slate-400 mb-0.5">
+                        Jenis Spesimen
+                      </p>
+                      <p className="text-xs font-semibold text-slate-700">
+                        {previewData.jenis_spesimen || "-"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase font-bold text-slate-400 mb-0.5">
+                        Kondisi Sampel
+                      </p>
+                      <p className="text-xs font-semibold text-slate-700">
+                        {previewData.kondisi_sampel || "-"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase font-bold text-slate-400 mb-0.5">
+                        Mulai Uji
+                      </p>
+                      <p className="text-xs font-semibold text-slate-700">
+                        {previewData.waktu_mulai_periksa
+                          ? new Date(
+                              String(previewData.waktu_mulai_periksa).replace(
+                                " ",
+                                "T",
+                              ),
+                            ).toLocaleString("id-ID", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            }) + " WIB"
+                          : "-"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase font-bold text-slate-400 mb-0.5">
+                        Durasi Analisis
+                      </p>
+                      <p className="text-xs font-bold text-[#058172] bg-teal-50 w-fit px-2 py-0.5 rounded border border-teal-200">
+                        {calculateDuration(
+                          previewData.waktu_mulai_periksa,
+                          previewData.waktu_selesai_periksa,
+                          previewData.updated_at,
+                        )}
+                      </p>
+                    </div>
+                  </div>
 
-                      {groupedTests &&
-                        Object.entries(groupedTests).map(
-                          ([groupName, groupItems]) => (
-                            <tbody
-                              key={groupName}
-                              className="divide-y divide-gray-100/70 border-b-4 border-gray-100"
-                            >
-                              <tr className="bg-gray-50/80">
-                                <td
-                                  colSpan="5"
-                                  className="py-2.5 pl-6 border-l-4 border-emerald-500"
-                                >
-                                  <div className="flex items-center gap-2 font-bold text-emerald-800 uppercase tracking-wider text-[11px]">
-                                    <Layers
-                                      size={14}
-                                      className="text-emerald-600"
-                                    />
-                                    {groupName}
-                                  </div>
-                                </td>
-                              </tr>
+                  {/* TABEL PARAMETER */}
+                  <div className="space-y-2">
+                    <h4 className="font-bold text-slate-700 flex items-center gap-1.5 text-xs uppercase tracking-wider">
+                      <FileText size={14} className="text-[#07b8a3]" /> Detail
+                      Parameter Uji
+                    </h4>
+                    <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-sm">
+                      <table className="w-full text-xs text-left">
+                        <thead className="bg-slate-100 text-slate-600 font-bold text-[10.5px] uppercase tracking-wider border-b border-slate-200">
+                          <tr>
+                            <th className="px-4 py-2.5 pl-5">Parameter</th>
+                            <th className="px-4 py-2.5 text-center bg-slate-200/60 w-52">
+                              Hasil
+                            </th>
+                            <th className="px-4 py-2.5 w-24">Satuan</th>
+                            <th className="px-4 py-2.5">Nilai Rujukan</th>
+                            <th className="px-4 py-2.5">Metode</th>
+                          </tr>
+                        </thead>
 
-                              {groupItems.map((test) => {
-                                const gender = previewData.jenis_kelamin || "L";
-                                const displayRef = getDisplayRefRange(
-                                  test,
-                                  gender,
-                                );
-                                const status = smartAnalyzeResult(
-                                  test.nilai,
-                                  test,
-                                  gender,
-                                );
-                                const isAbnormal = status !== "normal";
-
-                                return (
-                                  <tr
-                                    key={test.id}
-                                    className={`hover:bg-gray-50 transition-colors ${
-                                      isAbnormal ? "bg-red-50/30" : ""
-                                    }`}
+                        {groupedTests &&
+                          Object.entries(groupedTests).map(
+                            ([groupName, groupItems]) => (
+                              <tbody
+                                key={groupName}
+                                className="divide-y divide-slate-100 border-b border-slate-200 last:border-b-0"
+                              >
+                                <tr className="bg-slate-50">
+                                  <td
+                                    colSpan={5}
+                                    className="py-2 pl-5 border-l-4 border-[#07b8a3]"
                                   >
-                                    <td className="px-5 py-3 pl-8 font-semibold text-gray-700">
-                                      {test.parameter_name}
-                                    </td>
+                                    <div className="flex items-center gap-1.5 font-bold text-slate-700 uppercase tracking-wider text-[10.5px]">
+                                      <Layers
+                                        size={13}
+                                        className="text-[#07b8a3]"
+                                      />
+                                      {groupName}
+                                    </div>
+                                  </td>
+                                </tr>
 
-                                    <td
-                                      className={`px-5 py-3 text-center transition-colors ${
-                                        isAbnormal
-                                          ? "bg-red-100/50"
-                                          : "bg-emerald-50/30"
+                                {groupItems.map((test) => {
+                                  const gender =
+                                    previewData.jenis_kelamin || "L";
+                                  const displayRef = getDisplayRefRange(
+                                    test,
+                                    gender,
+                                  );
+                                  const status = smartAnalyzeResult(
+                                    test.nilai,
+                                    test,
+                                    gender,
+                                  );
+                                  const isAbnormal = status !== "normal";
+
+                                  return (
+                                    <tr
+                                      key={test.id}
+                                      className={`hover:bg-slate-50 transition-colors ${
+                                        isAbnormal ? "bg-red-50/30" : ""
                                       }`}
                                     >
-                                      {editingTestId === test.id ? (
-                                        <div className="flex items-center gap-2 justify-center">
-                                          <input
-                                            type="text"
-                                            value={editValue}
-                                            onChange={(e) =>
-                                              setEditValue(e.target.value)
-                                            }
-                                            className="w-full max-w-[120px] px-2 py-1 text-sm border border-emerald-400 rounded focus:ring-2 focus:ring-emerald-200 outline-none text-center bg-white text-gray-900 font-semibold"
-                                            autoFocus
-                                          />
-                                          <button
-                                            onClick={() =>
-                                              handleSaveEdit(test.id)
-                                            }
-                                            disabled={isSavingEdit}
-                                            className="p-1.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50"
-                                          >
-                                            {isSavingEdit ? (
-                                              <Loader2
-                                                size={14}
-                                                className="animate-spin"
-                                              />
-                                            ) : (
-                                              <Save size={14} />
-                                            )}
-                                          </button>
-                                          <button
-                                            onClick={handleCancelEdit}
-                                            disabled={isSavingEdit}
-                                            className="p-1.5 bg-gray-200 text-gray-600 rounded-lg hover:bg-gray-300 disabled:opacity-50"
-                                          >
-                                            <XCircle size={14} />
-                                          </button>
-                                        </div>
-                                      ) : (
-                                        <div className="flex items-center justify-between group/cell relative">
-                                          <span
-                                            className={`flex-1 flex items-center justify-center gap-1.5 text-base ${
-                                              isAbnormal
-                                                ? "text-red-600 font-extrabold"
-                                                : "text-gray-900 font-bold"
-                                            }`}
-                                          >
-                                            {test.nilai}
-                                            {status === "high" && (
-                                              <ArrowUp
-                                                size={16}
-                                                className="text-red-500 stroke-[3px]"
-                                              />
-                                            )}
-                                            {status === "low" && (
-                                              <ArrowDown
-                                                size={16}
-                                                className="text-red-500 stroke-[3px]"
-                                              />
-                                            )}
-                                            {status === "abnormal" && (
-                                              <AlertCircle
-                                                size={16}
-                                                className="text-red-500 stroke-[3px]"
-                                              />
-                                            )}
-                                          </span>
-                                          {canValidate && (
-                                            <button
-                                              onClick={() =>
-                                                handleStartEdit(test)
+                                      <td className="px-4 py-2.5 pl-7 font-semibold text-slate-800">
+                                        {test.parameter_name}
+                                      </td>
+
+                                      <td
+                                        className={`px-4 py-2.5 text-center ${
+                                          isAbnormal
+                                            ? "bg-red-50/80"
+                                            : "bg-slate-50/60"
+                                        }`}
+                                      >
+                                        {editingTestId === test.id ? (
+                                          <div className="flex items-center gap-1.5 justify-center">
+                                            <Input
+                                              type="text"
+                                              value={editValue}
+                                              onChange={(e) =>
+                                                setEditValue(e.target.value)
                                               }
-                                              className="p-1 text-gray-400 hover:text-emerald-600 transition-colors shrink-0 ml-2"
-                                              title="Edit Nilai"
+                                              className="h-7 w-28 text-xs text-center bg-white font-semibold focus-visible:ring-[#07b8a3]"
+                                              autoFocus
+                                            />
+                                            <Button
+                                              type="button"
+                                              size="icon"
+                                              onClick={() =>
+                                                handleSaveEdit(test.id)
+                                              }
+                                              disabled={isSavingEdit}
+                                              className="h-7 w-7 bg-[#07b8a3] hover:bg-[#058172] text-white"
                                             >
-                                              <Edit2 size={14} />
-                                            </button>
-                                          )}
-                                        </div>
-                                      )}
-                                    </td>
+                                              {isSavingEdit ? (
+                                                <Loader2
+                                                  size={12}
+                                                  className="animate-spin"
+                                                />
+                                              ) : (
+                                                <Save size={12} />
+                                              )}
+                                            </Button>
+                                            <Button
+                                              type="button"
+                                              variant="outline"
+                                              size="icon"
+                                              onClick={handleCancelEdit}
+                                              disabled={isSavingEdit}
+                                              className="h-7 w-7 text-slate-500"
+                                            >
+                                              <XCircle size={12} />
+                                            </Button>
+                                          </div>
+                                        ) : (
+                                          <div className="flex items-center justify-between gap-2">
+                                            <span
+                                              className={`flex-1 flex items-center justify-center gap-1 text-xs ${
+                                                isAbnormal
+                                                  ? "text-red-600 font-extrabold"
+                                                  : "text-slate-900 font-bold"
+                                              }`}
+                                            >
+                                              {test.nilai}
+                                              {status === "high" && (
+                                                <ArrowUp
+                                                  size={14}
+                                                  className="text-red-500"
+                                                />
+                                              )}
+                                              {status === "low" && (
+                                                <ArrowDown
+                                                  size={14}
+                                                  className="text-red-500"
+                                                />
+                                              )}
+                                              {status === "abnormal" && (
+                                                <AlertCircle
+                                                  size={14}
+                                                  className="text-red-500"
+                                                />
+                                              )}
+                                            </span>
+                                            {canValidate && (
+                                              <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                onClick={() =>
+                                                  handleStartEdit(test)
+                                                }
+                                                className="h-7 w-7 text-slate-400 hover:text-[#07b8a3] hover:bg-teal-50 shrink-0"
+                                                title="Edit Nilai"
+                                              >
+                                                <Edit2 size={13} />
+                                              </Button>
+                                            )}
+                                          </div>
+                                        )}
+                                      </td>
 
-                                    <td className="px-5 py-3 text-gray-500 text-xs font-mono">
-                                      {test.satuan || "-"}
-                                    </td>
+                                      <td className="px-4 py-2.5 text-slate-500 text-[11px] font-mono">
+                                        {test.satuan || "-"}
+                                      </td>
 
-                                    <td className="px-5 py-3 text-gray-600 text-xs font-medium">
-                                      {displayRef}
-                                    </td>
+                                      <td className="px-4 py-2.5 text-slate-600 text-[11px] font-medium">
+                                        {displayRef}
+                                      </td>
 
-                                    <td className="px-5 py-3 text-gray-500 text-[10px] uppercase tracking-wider">
-                                      {test.metode || "-"}
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          ),
-                        )}
-                    </table>
+                                      <td className="px-4 py-2.5 text-slate-500 text-[10px] uppercase tracking-wider">
+                                        {test.metode || "-"}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            ),
+                          )}
+                      </table>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ) : (
-              /* RIWAYAT VALIDASI */
-              <div className="flex-1 overflow-y-auto p-6 bg-gray-100 custom-scrollbar">
-                <div className="w-full flex-1 flex flex-col items-center justify-start min-h-full pb-10">
-                  <div className="bg-white p-6 shadow-md rounded-xl w-full max-w-[21cm]">
-                    <LHUPrintTemplate data={previewData} />
+              ) : (
+                <div className="flex-1 overflow-y-auto p-6 bg-slate-100 custom-scrollbar">
+                  <div className="w-full flex flex-col items-center justify-start pb-6">
+                    <div className="bg-white p-6 shadow-sm border border-slate-200 rounded-xl w-full max-w-[21cm]">
+                      <LHUPrintTemplate data={previewData} />
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {/* FOOTER MODAL WITH ALERT DIALOG FOR APPROVE */}
-            <div className="p-5 border-t border-gray-100 bg-gray-50 flex justify-between items-center shrink-0">
-              <div className="text-xs text-gray-500 font-medium flex items-center gap-1.5 bg-white px-3 py-2 rounded-lg border border-gray-200 shadow-sm">
-                {previewData.status === "selesai_uji" ? (
-                  <>
-                    <AlertCircle size={14} className="text-red-500" />
-                    Hasil <span className="text-red-600 font-bold">
-                      merah
-                    </span>{" "}
-                    menandakan nilai abnormal.
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 size={14} className="text-emerald-600" />
-                    Dokumen LHU telah resmi diterbitkan.
-                  </>
-                )}
-              </div>
+              {/* FOOTER */}
+              {/* FOOTER */}
+              <DialogFooter className="m-0 px-6 py-4 border-t border-slate-200 bg-white flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 shrink-0">
+                <div className="text-[11px] text-slate-600 font-medium flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+                  {previewData.status === "selesai_uji" ? (
+                    <>
+                      <AlertCircle
+                        size={13}
+                        className="text-red-500 shrink-0"
+                      />
+                      Hasil{" "}
+                      <span className="text-red-600 font-bold">merah</span>{" "}
+                      menandakan nilai abnormal.
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2
+                        size={13}
+                        className="text-[#07b8a3] shrink-0"
+                      />
+                      Dokumen LHU telah resmi diterbitkan.
+                    </>
+                  )}
+                </div>
 
-              <div className="flex gap-3">
-                <button
-                  onClick={() => {
-                    setPreviewData(null);
-                    setEditingTestId(null);
-                  }}
-                  className="px-6 py-2.5 rounded-xl border border-gray-300 text-gray-600 font-bold text-sm hover:bg-white hover:shadow-sm transition-all"
-                >
-                  Tutup
-                </button>
+                <div className="flex gap-2.5 justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setPreviewData(null);
+                      setEditingTestId(null);
+                    }}
+                    disabled={processingAcc}
+                    className="h-9 px-4 text-xs font-bold text-slate-600"
+                  >
+                    Tutup
+                  </Button>
 
-                {previewData.status === "selesai_uji" && canValidate && (
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <button
-                        disabled={processingAcc || editingTestId !== null}
-                        className="px-6 py-2.5 rounded-xl text-white font-bold text-sm transition-all flex items-center gap-2 disabled:opacity-70 bg-gradient-to-r from-blue-600 to-cyan-600 hover:shadow-blue-200"
-                      >
-                        {processingAcc ? (
-                          <>
-                            <Loader2 className="animate-spin" size={16} />{" "}
-                            Memproses...
-                          </>
-                        ) : (
-                          <>
-                            <CheckCircle2 size={18} /> ACC Final & Terbitkan LHU
-                          </>
-                        )}
-                      </button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent className="max-w-md border-slate-200 shadow-xl rounded-2xl">
-                      <AlertDialogHeader>
-                        <AlertDialogTitle className="text-xl text-slate-800">
-                          ACC Final & Terbitkan LHU?
-                        </AlertDialogTitle>
-                        <AlertDialogDescription className="text-slate-600 text-[15px] leading-relaxed">
-                          Apakah Anda yakin data hasil uji untuk pasien{" "}
-                          <strong className="text-slate-900">
-                            {previewData.nama_pasien}
-                          </strong>{" "}
-                          sudah sesuai dan siap untuk diterbitkan secara resmi?
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel className="font-bold border-slate-200">
-                          Batal
-                        </AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={handleApprove}
-                          className="bg-blue-600 hover:bg-blue-700 text-white font-bold"
+                  {previewData.status === "selesai_uji" && canValidate && (
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          type="button"
+                          disabled={processingAcc || editingTestId !== null}
+                          className="h-9 px-5 text-xs font-bold bg-[#07b8a3] hover:bg-[#058172] text-white"
                         >
-                          Ya, ACC & Terbitkan
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+                          {processingAcc ? (
+                            <>
+                              <Loader2
+                                className="animate-spin mr-1.5"
+                                size={14}
+                              />{" "}
+                              Memproses...
+                            </>
+                          ) : (
+                            <>
+                              <CheckCircle2 size={14} className="mr-1.5" /> ACC
+                              Final & Terbitkan LHU
+                            </>
+                          )}
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent className="max-w-md border-slate-200 shadow-xl rounded-2xl">
+                        <AlertDialogHeader>
+                          <AlertDialogTitle className="text-base font-extrabold text-slate-800">
+                            ACC Final & Terbitkan LHU?
+                          </AlertDialogTitle>
+                          <AlertDialogDescription className="text-slate-600 text-xs leading-relaxed">
+                            Apakah Anda yakin data hasil uji untuk pasien{" "}
+                            <strong className="text-[#058172]">
+                              {previewData.nama_pasien}
+                            </strong>{" "}
+                            sudah sesuai dan siap untuk diterbitkan secara
+                            resmi?
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel className="h-9 text-xs font-bold border-slate-200">
+                            Batal
+                          </AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={handleApprove}
+                            className="h-9 text-xs bg-[#07b8a3] hover:bg-[#058172] text-white font-bold"
+                          >
+                            Ya, ACC & Terbitkan
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  )}
+                </div>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

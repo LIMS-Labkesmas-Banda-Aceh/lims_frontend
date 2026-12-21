@@ -37,7 +37,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
 import {
   AlertDialog,
   AlertDialogAction,
@@ -49,12 +48,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-
 import { toast } from "@/components/ui/toast";
 
 export default function SamplerQueue({ onRefreshStats }) {
-  // (Multi-Role & Read-Only)
-  const { hasRole, isReadOnly: isReadOnlyManager } = useAuth();
+  const { isReadOnly: isReadOnlyManager } = useAuth();
 
   const [activeTab, setActiveTab] = useState("queue");
   const [dataList, setDataList] = useState([]);
@@ -84,7 +81,6 @@ export default function SamplerQueue({ onRefreshStats }) {
       }
 
       if (regRes.data.success) {
-        // ✅ HANYA MEMUAT PASIEN MANDIRI (Sesuai alur bisnis)
         const relevantData = regRes.data.data.filter(
           (item) =>
             ["terdaftar", "proses_sampling"].includes(item.status) &&
@@ -100,7 +96,7 @@ export default function SamplerQueue({ onRefreshStats }) {
         description: "Gagal memuat antrian sampler dari server.",
       });
     } finally {
-      setTimeout(() => setLoading(false), 500);
+      setTimeout(() => setLoading(false), 300);
     }
   }, []);
 
@@ -129,14 +125,17 @@ export default function SamplerQueue({ onRefreshStats }) {
 
     if (detectedInstalasi.size === 0) {
       return (
-        <Badge variant="secondary" className="gap-1 rounded-md text-[10px]">
+        <Badge
+          variant="outline"
+          className="bg-slate-100 text-slate-600 border-slate-200 gap-1 rounded text-[10px] font-bold"
+        >
           <FlaskConical size={10} /> SAMPEL UMUM
         </Badge>
       );
     }
 
     return (
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-1">
         {Array.from(detectedInstalasi).map((inst) => {
           if (
             [
@@ -151,7 +150,7 @@ export default function SamplerQueue({ onRefreshStats }) {
               <Badge
                 key={inst}
                 variant="outline"
-                className="bg-red-50 text-red-700 border-red-200 gap-1 rounded-md text-[10px]"
+                className="bg-red-50 text-red-700 border-red-200 gap-1 rounded text-[10px] font-bold"
               >
                 <Droplets size={10} /> {inst}
               </Badge>
@@ -162,7 +161,7 @@ export default function SamplerQueue({ onRefreshStats }) {
               <Badge
                 key={inst}
                 variant="outline"
-                className="bg-yellow-50 text-yellow-700 border-yellow-200 gap-1 rounded-md text-[10px]"
+                className="bg-amber-50 text-amber-700 border-amber-200 gap-1 rounded text-[10px] font-bold"
               >
                 <FlaskConical size={10} /> {inst}
               </Badge>
@@ -177,9 +176,9 @@ export default function SamplerQueue({ onRefreshStats }) {
               <Badge
                 key={inst}
                 variant="outline"
-                className="bg-orange-50 text-orange-700 border-orange-200 gap-1 rounded-md text-[10px]"
+                className="bg-orange-50 text-orange-700 border-orange-200 gap-1 rounded text-[10px] font-bold"
               >
-                <Bug size={12} /> {inst}
+                <Bug size={10} /> {inst}
               </Badge>
             );
           }
@@ -192,7 +191,7 @@ export default function SamplerQueue({ onRefreshStats }) {
               <Badge
                 key={inst}
                 variant="outline"
-                className="bg-blue-50 text-blue-700 border-blue-200 gap-1 rounded-md text-[10px]"
+                className="bg-blue-50 text-blue-700 border-blue-200 gap-1 rounded text-[10px] font-bold"
               >
                 <Droplets size={10} /> {inst}
               </Badge>
@@ -207,7 +206,7 @@ export default function SamplerQueue({ onRefreshStats }) {
               <Badge
                 key={inst}
                 variant="outline"
-                className="bg-emerald-50 text-emerald-700 border-emerald-200 gap-1 rounded-md text-[10px]"
+                className="bg-teal-50 text-[#058172] border-teal-200 gap-1 rounded text-[10px] font-bold"
               >
                 <Beef size={10} /> {inst}
               </Badge>
@@ -222,7 +221,7 @@ export default function SamplerQueue({ onRefreshStats }) {
               <Badge
                 key={inst}
                 variant="outline"
-                className="bg-purple-50 text-purple-700 border-purple-200 gap-1 rounded-md text-[10px]"
+                className="bg-purple-50 text-purple-700 border-purple-200 gap-1 rounded text-[10px] font-bold"
               >
                 <Microscope size={10} /> {inst}
               </Badge>
@@ -232,7 +231,7 @@ export default function SamplerQueue({ onRefreshStats }) {
             <Badge
               key={inst}
               variant="outline"
-              className="bg-slate-50 text-slate-600 border-slate-200 gap-1 rounded-md text-[10px]"
+              className="bg-slate-100 text-slate-600 border-slate-200 gap-1 rounded text-[10px] font-bold"
             >
               <FlaskConical size={10} /> {inst}
             </Badge>
@@ -278,9 +277,7 @@ export default function SamplerQueue({ onRefreshStats }) {
   const totalPages =
     Math.ceil(processedData.length / Number(itemsPerPage)) || 1;
 
-  const checkIsUnpaid = (item) => {
-    return item.status_pembayaran === "belum_bayar";
-  };
+  const checkIsUnpaid = (item) => item.status_pembayaran === "belum_bayar";
 
   const handleStartSampling = async (item) => {
     if (isReadOnlyManager) return;
@@ -338,31 +335,32 @@ export default function SamplerQueue({ onRefreshStats }) {
     dataList.filter((i) => i.status === status).length;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 animate-fade-in p-2 md:p-0 pb-10 relative">
-      {/* Header Section */}
+    <div className="max-w-7xl mx-auto space-y-4 animate-fade-in">
+      {/* Header & Toolbar */}
       <Card className="shadow-sm border-slate-200">
-        <CardContent className="p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-teal-50 rounded-xl text-[#07b8a3]">
-              <Syringe size={28} />
+        <CardContent className="p-4 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 bg-[#07b8a3]/10 rounded-xl text-[#07b8a3]">
+              <Syringe size={22} />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-800 tracking-tight">
+              <h2 className="text-base font-extrabold text-slate-800 tracking-tight">
                 Ruang Sampling {isReadOnlyManager && "(Read-Only)"}
               </h2>
-              <p className="text-slate-500 text-sm font-medium">
-                Petugas: Silakan proses pengambilan sampel fisik pasien mandiri.
+              <p className="text-slate-500 text-xs font-medium">
+                Proses pengambilan sampel fisik pasien mandiri.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-col md:flex-row items-center gap-3 w-full md:w-auto">
-            <div className="relative group w-full md:w-40">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full lg:w-auto">
+            <div className="relative w-full sm:w-40">
               <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="w-full pl-9 h-10 border-slate-200 focus:ring-[#07b8a3]">
-                  <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
-                    <ArrowUpDown size={16} />
-                  </div>
+                <SelectTrigger className="h-9 w-full pl-8 text-xs font-semibold border-slate-200 bg-slate-50 hover:bg-white focus:ring-[#07b8a3]">
+                  <ArrowUpDown
+                    size={13}
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
                   <SelectValue placeholder="Urutkan" />
                 </SelectTrigger>
                 <SelectContent>
@@ -374,70 +372,74 @@ export default function SamplerQueue({ onRefreshStats }) {
               </Select>
             </div>
 
-            <div className="relative flex-1 md:w-64 w-full">
+            <div className="relative flex-1 sm:w-64 w-full">
               <Search
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                size={18}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                size={14}
               />
               <Input
                 type="text"
                 placeholder="Cari Nama / No. Reg..."
-                className="pl-10 h-10 border-slate-200 focus-visible:ring-[#07b8a3]"
+                className="h-9 pl-8 text-xs bg-slate-50 hover:bg-white border-slate-200 focus-visible:ring-[#07b8a3]"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
 
             <Button
+              type="button"
               variant="outline"
               size="icon"
               onClick={fetchData}
-              className="h-10 w-10 shrink-0 border-slate-200 text-slate-600 hover:text-[#07b8a3] hover:bg-teal-50 hidden md:flex"
+              className="h-9 w-9 shrink-0 border-slate-200 text-slate-600"
               title="Refresh Antrian"
             >
-              <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
+              <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
             </Button>
           </div>
         </CardContent>
       </Card>
 
       {/* Tabs Navigation */}
-      <div className="flex bg-slate-100 p-1 rounded-xl w-fit">
+      <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200 w-fit gap-1">
         <button
+          type="button"
           onClick={() => setActiveTab("queue")}
-          className={`flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-bold transition-all ${
+          className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
             activeTab === "queue"
-              ? "bg-white text-[#07b8a3] shadow-sm"
+              ? "bg-white text-[#058172] shadow-sm"
               : "text-slate-500 hover:text-slate-700"
           }`}
         >
-          <Clock size={16} />
+          <Clock size={14} />
           Antrian Baru
           <span
-            className={`ml-1 px-2 py-0.5 rounded-md text-[10px] ${
+            className={`ml-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold ${
               activeTab === "queue"
-                ? "bg-teal-100 text-teal-800"
-                : "bg-slate-200"
+                ? "bg-[#07b8a3]/10 text-[#058172]"
+                : "bg-slate-200 text-slate-600"
             }`}
           >
             {getCounts("terdaftar")}
           </span>
         </button>
+
         <button
+          type="button"
           onClick={() => setActiveTab("process")}
-          className={`flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-bold transition-all ${
+          className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
             activeTab === "process"
-              ? "bg-white text-orange-600 shadow-sm"
+              ? "bg-white text-amber-700 shadow-sm"
               : "text-slate-500 hover:text-slate-700"
           }`}
         >
-          <FlaskConical size={16} />
+          <FlaskConical size={14} />
           Sedang Sampling
           <span
-            className={`ml-1 px-2 py-0.5 rounded-md text-[10px] ${
+            className={`ml-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold ${
               activeTab === "process"
-                ? "bg-orange-100 text-orange-700"
-                : "bg-slate-200"
+                ? "bg-amber-100 text-amber-700"
+                : "bg-slate-200 text-slate-600"
             }`}
           >
             {getCounts("proses_sampling")}
@@ -447,20 +449,20 @@ export default function SamplerQueue({ onRefreshStats }) {
 
       {/* Main Table Card */}
       <Card className="border-slate-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto min-h-[400px]">
-          <table className="w-full text-left">
+        <div className="overflow-x-auto min-h-[320px]">
+          <table className="w-full text-left text-xs">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200">
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              <tr className="bg-slate-100 border-b border-slate-200">
+                <th className="px-4 py-2.5 text-[10.5px] font-bold text-slate-600 uppercase tracking-wider">
                   Data Pasien
                 </th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <th className="px-4 py-2.5 text-[10.5px] font-bold text-slate-600 uppercase tracking-wider">
                   Detail Pemeriksaan
                 </th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <th className="px-4 py-2.5 text-[10.5px] font-bold text-slate-600 uppercase tracking-wider">
                   Status & Waktu
                 </th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-center">
+                <th className="px-4 py-2.5 text-[10.5px] font-bold text-slate-600 uppercase tracking-wider text-center w-48">
                   Tindakan
                 </th>
               </tr>
@@ -468,10 +470,10 @@ export default function SamplerQueue({ onRefreshStats }) {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan="4" className="py-20">
-                    <div className="flex flex-col items-center justify-center gap-3">
-                      <Loader2 className="w-8 h-8 text-[#07b8a3] animate-spin" />
-                      <p className="text-slate-400 text-sm font-medium">
+                  <td colSpan={4} className="py-16">
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <Loader2 className="w-6 h-6 text-[#07b8a3] animate-spin" />
+                      <p className="text-slate-400 text-xs font-medium">
                         Menyinkronkan data antrian...
                       </p>
                     </div>
@@ -479,15 +481,13 @@ export default function SamplerQueue({ onRefreshStats }) {
                 </tr>
               ) : paginatedData.length === 0 ? (
                 <tr>
-                  <td colSpan="4" className="py-24">
+                  <td colSpan={4} className="py-16">
                     <div className="flex flex-col items-center justify-center text-center">
-                      <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mb-4">
-                        <CheckCircle2 size={40} className="text-slate-300" />
-                      </div>
-                      <h3 className="text-slate-800 font-bold text-lg">
+                      <CheckCircle2 size={32} className="text-slate-200 mb-2" />
+                      <h3 className="text-slate-700 font-bold text-xs">
                         Tidak ada antrian
                       </h3>
-                      <p className="text-slate-500 text-sm mt-1">
+                      <p className="text-slate-400 text-[11px] mt-0.5">
                         Semua pasien pada tahap ini telah selesai diproses.
                       </p>
                     </div>
@@ -497,85 +497,67 @@ export default function SamplerQueue({ onRefreshStats }) {
                 paginatedData.map((item) => (
                   <tr
                     key={item.id}
-                    className="hover:bg-slate-50/50 transition-colors group border-b border-slate-100 last:border-none"
+                    className="hover:bg-slate-50 transition-colors"
                   >
-                    {/* KOLOM 1: Identitas Pasien */}
-                    <td className="px-6 py-5 align-top">
-                      <div className="flex items-start gap-4">
-                        <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-400 shadow-sm group-hover:border-[#07b8a3] group-hover:text-[#07b8a3] transition-all duration-300 shrink-0 mt-0.5">
-                          <User size={20} strokeWidth={2} />
+                    {/* Identitas Pasien */}
+                    <td className="px-4 py-3.5 align-top">
+                      <div className="flex items-start gap-3">
+                        <div className="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500 shrink-0 mt-0.5">
+                          <User size={16} />
                         </div>
-                        <div className="flex flex-col gap-2">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-bold text-slate-800 text-sm">
+                        <div className="space-y-1.5">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-bold text-slate-800 text-xs">
                               {item.nama_pasien}
                             </span>
-                            <span className="text-slate-300 text-[10px]">
-                              ●
-                            </span>
-                            <span className="text-teal-700 text-xs font-semibold">
+                            <span className="text-slate-300 text-[9px]">●</span>
+                            <span className="text-[#058172] text-[11px] font-semibold">
                               {getDetailedAge(
                                 item.tgl_lahir,
                                 item.tgl_daftar,
                               ) || (item.umur ? `${item.umur} Thn` : "-")}
                             </span>
-                            <span className="text-slate-300 text-[10px]">
-                              ●
-                            </span>
-                            <span className="text-slate-500 text-xs font-medium uppercase">
+                            <span className="text-slate-300 text-[9px]">●</span>
+                            <span className="text-slate-500 text-[11px] font-medium uppercase">
                               {item.jenis_kelamin === "L"
-                                ? "Laki-laki"
+                                ? "L"
                                 : item.jenis_kelamin === "P"
-                                  ? "Perempuan"
+                                  ? "P"
                                   : item.jenis_kelamin}
                             </span>
                           </div>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <div className="flex items-center gap-1.5 bg-white border border-slate-200 px-2 py-0.5 rounded-md shadow-sm">
-                              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                                Reg
-                              </span>
-                              <span className="font-mono text-xs font-bold text-slate-700">
-                                {item.no_reg}
-                              </span>
-                            </div>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono text-[11px] font-bold text-slate-700 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">
+                              REG: {item.no_reg}
+                            </span>
                             {item.no_sampel_lab &&
                               item.no_sampel_lab !== "-" && (
-                                <div className="flex items-center gap-1.5 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md shadow-sm">
-                                  <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider">
-                                    Lab
-                                  </span>
-                                  <span className="font-mono text-xs font-bold text-blue-700">
-                                    {item.no_sampel_lab}
-                                  </span>
-                                </div>
+                                <span className="font-mono text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded">
+                                  LAB: {item.no_sampel_lab}
+                                </span>
                               )}
                           </div>
                         </div>
                       </div>
                     </td>
 
-                    {/* KOLOM 2: Pemeriksaan & Catatan */}
-                    <td className="px-6 py-5 align-top">
-                      <div className="flex flex-col gap-2.5 max-w-sm">
-                        <div className="space-y-1.5">
-                          <div className="flex flex-wrap gap-1.5">
-                            {renderSampleBadges(item.jenis_pemeriksaan)}
-                          </div>
-                          <p
-                            className="text-xs text-slate-500 font-medium leading-relaxed line-clamp-2"
-                            title={item.jenis_pemeriksaan}
-                          >
-                            {item.jenis_pemeriksaan}
-                          </p>
-                        </div>
+                    {/* Pemeriksaan & Catatan */}
+                    <td className="px-4 py-3.5 align-top">
+                      <div className="space-y-1.5 max-w-sm">
+                        {renderSampleBadges(item.jenis_pemeriksaan)}
+                        <p
+                          className="text-[11px] text-slate-600 font-medium leading-relaxed line-clamp-2"
+                          title={item.jenis_pemeriksaan}
+                        >
+                          {item.jenis_pemeriksaan}
+                        </p>
                         {item.catatan_tambahan && (
-                          <div className="flex items-start gap-2 text-xs text-amber-700 bg-amber-50 p-2.5 rounded-lg border border-amber-200">
+                          <div className="inline-flex w-fit max-w-full items-start gap-1.5 text-[11px] text-amber-700 bg-amber-50 px-2.5 py-1.5 rounded-md border border-amber-200">
                             <ClipboardList
-                              size={14}
+                              size={12}
                               className="mt-0.5 shrink-0 text-amber-500"
                             />
-                            <span className="leading-relaxed font-semibold">
+                            <span className="font-semibold break-words">
                               {item.catatan_tambahan}
                             </span>
                           </div>
@@ -583,19 +565,16 @@ export default function SamplerQueue({ onRefreshStats }) {
                       </div>
                     </td>
 
-                    {/* Waktu & Status Pembayaran */}
-                    <td className="px-6 py-5 align-top">
-                      <div className="flex flex-col gap-3">
-                        <div className="flex items-start gap-2">
+                    {/* Waktu & Status */}
+                    <td className="px-4 py-3.5 align-top">
+                      <div className="space-y-2">
+                        <div className="flex items-start gap-1.5">
                           <Clock
-                            size={16}
-                            className="text-slate-400 mt-0.5 shrink-0"
+                            size={13}
+                            className="text-[#07b8a3] mt-0.5 shrink-0"
                           />
                           <div className="flex flex-col">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                              Waktu Daftar
-                            </span>
-                            <span className="text-sm font-bold text-slate-700">
+                            <span className="text-xs font-bold text-slate-700">
                               {new Date(item.created_at).toLocaleTimeString(
                                 "id-ID",
                                 { hour: "2-digit", minute: "2-digit" },
@@ -604,7 +583,7 @@ export default function SamplerQueue({ onRefreshStats }) {
                                 WIB
                               </span>
                             </span>
-                            <span className="text-[10px] text-slate-500 font-medium mt-0.5">
+                            <span className="text-[10px] text-slate-500 font-medium">
                               {new Date(item.created_at).toLocaleDateString(
                                 "id-ID",
                                 {
@@ -620,85 +599,86 @@ export default function SamplerQueue({ onRefreshStats }) {
                         {checkIsUnpaid(item) ? (
                           <Badge
                             variant="outline"
-                            className="text-[10px] font-bold text-red-600 bg-red-50 border-red-200 gap-1.5 w-fit px-2.5 py-1"
+                            className="text-[10px] font-bold text-red-600 bg-red-50 border-red-200 gap-1 w-fit px-2 py-0.5"
                           >
-                            <AlertCircle size={12} /> Menunggu Kasir
+                            <AlertCircle size={11} /> Menunggu Kasir
                           </Badge>
                         ) : item.status === "proses_sampling" ? (
                           <Badge
                             variant="outline"
-                            className="text-xs font-bold text-blue-700 bg-blue-50 border-blue-200 gap-1.5 w-fit px-2.5 py-1"
+                            className="text-[10px] font-bold text-amber-700 bg-amber-50 border-amber-200 gap-1 w-fit px-2 py-0.5"
                           >
-                            <Syringe
-                              size={14}
-                              className="animate-pulse text-blue-500"
-                            />{" "}
-                            Sedang Diambil
+                            <Syringe size={11} /> Sedang Diambil
                           </Badge>
                         ) : null}
                       </div>
                     </td>
 
                     {/* Aksi */}
-                    <td className="px-6 py-5 align-top">
-                      <div className="flex justify-end min-w-40">
+                    <td className="px-4 py-3.5 align-top">
+                      <div className="flex flex-col items-stretch justify-center gap-1.5 w-40 mx-auto">
                         {isReadOnlyManager ? (
                           <Badge
                             variant="outline"
-                            className="text-slate-400 italic text-[10px] bg-slate-50 border-slate-200"
+                            className="w-full justify-center text-slate-400 italic text-[10px] bg-slate-50 border-slate-200 h-8"
                           >
                             Read Only Mode
                           </Badge>
                         ) : item.status === "terdaftar" ? (
                           checkIsUnpaid(item) ? (
                             <Button
+                              type="button"
                               disabled
                               variant="outline"
-                              className="bg-slate-50 text-slate-400 border-slate-200 font-bold text-xs h-9 w-full gap-2"
+                              size="sm"
+                              className="bg-slate-50 text-slate-400 border-slate-200 font-bold text-xs h-8 w-full justify-center gap-1.5"
                             >
-                              <Lock size={14} /> Terkunci
+                              <Lock size={13} /> Terkunci
                             </Button>
                           ) : (
                             <Button
+                              type="button"
+                              size="sm"
                               onClick={() => handleStartSampling(item)}
-                              className="group relative overflow-hidden bg-[#07b8a3] hover:bg-[#058172] text-white pl-4 pr-11 py-2 h-9 rounded-xl text-xs font-bold shadow-md w-full justify-start"
+                              className="bg-[#07b8a3] hover:bg-[#058172] text-white h-8 text-xs font-bold w-full justify-center gap-1.5"
                             >
-                              <span>Proses Sampling</span>
-                              <div className="absolute right-0 top-0 bottom-0 w-9 bg-teal-700/40 flex items-center justify-center group-hover:w-10 transition-all">
-                                <PlayCircle size={16} />
-                              </div>
+                              <PlayCircle size={13} /> Proses Sampling
                             </Button>
                           )
                         ) : (
-                          <div className="flex flex-col gap-2 w-full">
+                          <>
                             <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button className="bg-emerald-600 hover:bg-emerald-700 text-white h-9 rounded-xl text-xs font-bold shadow-md w-full gap-2">
-                                  <Send size={14} /> Teruskan Ke Lab
+                              <AlertDialogTrigger asChild className="w-full">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  className="bg-[#07b8a3] hover:bg-[#058172] text-white h-8 text-xs font-bold w-full justify-center gap-1.5"
+                                >
+                                  <Send size={13} /> Teruskan Ke Lab
                                 </Button>
                               </AlertDialogTrigger>
                               <AlertDialogContent className="max-w-md border-slate-200 shadow-xl rounded-2xl">
                                 <AlertDialogHeader>
-                                  <AlertDialogTitle className="text-xl text-slate-800">
+                                  <AlertDialogTitle className="text-base font-extrabold text-slate-800">
                                     Kirim Sampel ke Lab?
                                   </AlertDialogTitle>
-                                  <AlertDialogDescription className="text-slate-600 text-[15px] leading-relaxed">
+                                  <AlertDialogDescription className="text-slate-600 text-xs leading-relaxed">
                                     Apakah sampel fisik untuk Registrasi{" "}
-                                    <strong className="text-emerald-700">
+                                    <strong className="text-[#058172]">
                                       {item.no_reg}
                                     </strong>{" "}
                                     sudah lengkap dan siap dikirim?
                                   </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
-                                  <AlertDialogCancel className="font-bold border-slate-200">
+                                  <AlertDialogCancel className="h-9 text-xs font-bold border-slate-200">
                                     Batal
                                   </AlertDialogCancel>
                                   <AlertDialogAction
                                     onClick={() =>
                                       handleSendToLab(item.id, item.no_reg)
                                     }
-                                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                                    className="h-9 text-xs bg-[#07b8a3] hover:bg-[#058172] text-white font-bold"
                                   >
                                     Ya, Teruskan
                                   </AlertDialogAction>
@@ -706,11 +686,11 @@ export default function SamplerQueue({ onRefreshStats }) {
                               </AlertDialogContent>
                             </AlertDialog>
 
-                            <div className="flex items-center justify-center gap-1.5 text-[10px] font-bold text-amber-600 bg-amber-50 py-1.5 rounded-lg border border-amber-200 mt-1">
-                              <AlertCircle size={12} />
+                            <div className="flex h-8 w-full items-center justify-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-2 rounded-md border border-amber-200 whitespace-nowrap">
+                              <AlertCircle size={11} className="shrink-0" />
                               <span>Periksa Label</span>
                             </div>
-                          </div>
+                          </>
                         )}
                       </div>
                     </td>
@@ -723,19 +703,19 @@ export default function SamplerQueue({ onRefreshStats }) {
 
         {/* Footer Info & Pagination */}
         {!loading && processedData.length > 0 && (
-          <div className="bg-slate-50 px-6 py-4 border-t border-slate-200 flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-bold text-slate-500">
-            <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-start">
+          <div className="bg-slate-50 px-4 py-3 border-t border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-3 text-[11px] font-bold text-slate-500">
+            <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
               <span className="whitespace-nowrap">
                 Total: {processedData.length} Pasien
               </span>
-              <div className="flex items-center gap-2 pl-4 border-l border-slate-300">
+              <div className="flex items-center gap-2 pl-3 border-l border-slate-300">
                 <span className="hidden sm:inline">Tampilkan:</span>
                 <Select
                   value={itemsPerPage.toString()}
                   onValueChange={(val) => setItemsPerPage(val)}
                 >
-                  <SelectTrigger className="h-8 w-20 bg-white focus:ring-[#07b8a3] font-semibold text-xs border-slate-200">
-                    <SelectValue placeholder="10" />
+                  <SelectTrigger className="h-7 w-16 bg-white focus:ring-[#07b8a3] font-semibold text-[11px] border-slate-200">
+                    <SelectValue placeholder="25" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="10">10</SelectItem>
@@ -749,27 +729,29 @@ export default function SamplerQueue({ onRefreshStats }) {
 
             <div className="flex items-center gap-2">
               <Button
+                type="button"
                 variant="outline"
                 size="icon"
-                className="h-8 w-8 rounded-lg border-slate-200 text-slate-600"
+                className="h-7 w-7 border-slate-200 text-slate-600"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
               >
-                <ChevronLeft size={14} />
+                <ChevronLeft size={13} />
               </Button>
-              <span className="px-2">
+              <span className="px-1.5">
                 Halaman {currentPage} dari {totalPages}
               </span>
               <Button
+                type="button"
                 variant="outline"
                 size="icon"
-                className="h-8 w-8 rounded-lg border-slate-200 text-slate-600"
+                className="h-7 w-7 border-slate-200 text-slate-600"
                 onClick={() =>
                   setCurrentPage((p) => Math.min(totalPages, p + 1))
                 }
                 disabled={currentPage === totalPages}
               >
-                <ChevronRight size={14} />
+                <ChevronRight size={13} />
               </Button>
             </div>
           </div>

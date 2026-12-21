@@ -18,7 +18,6 @@ import {
   Building2,
   CheckSquare,
   ShieldCheck,
-  Lock,
   Loader2,
 } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext";
@@ -32,6 +31,9 @@ import {
 } from "../service/labService";
 
 // --- Shadcn UI Components ---
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,14 +46,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-// Helper Adapter untuk memicu Toast bawaan Shadcn UI
 const showToast = (type, title, description) => {
   if (typeof toast.add === "function") {
-    toast.add({
-      type,
-      title,
-      description,
-    });
+    toast.add({ type, title, description });
   } else {
     toast({
       variant: type === "error" ? "destructive" : "default",
@@ -64,7 +61,6 @@ const showToast = (type, title, description) => {
 export default function LabQueue({ onRefreshStats }) {
   const { user, hasRole, isReadOnly: isReadOnlyManager } = useAuth();
 
-  // Ambil array role asli user tanpa bergantung pada aliasing Context
   const rawRoles = useMemo(() => {
     if (!user) return [];
     return Array.isArray(user.roles)
@@ -74,10 +70,8 @@ export default function LabQueue({ onRefreshStats }) {
         : [];
   }, [user]);
 
-  // Cek Status Admin
   const isAdmin = rawRoles.includes("admin");
 
-  // Deteksi Sub-Role Eksplisit Non-Admin
   const isPureInput =
     rawRoles.includes("lab_input") &&
     !isAdmin &&
@@ -96,14 +90,12 @@ export default function LabQueue({ onRefreshStats }) {
     !isPureInput &&
     !isPureVerifikator;
 
-  // Mode Operasional Lab (Untuk Staf Lab non-admin)
   const [labMode, setLabMode] = useState(
     () => localStorage.getItem("preferredLabMode") || "input",
   );
 
   const [activeTab, setActiveTab] = useState("waiting");
 
-  // Penyesuaian Mode & Tab Default Berdasarkan Sub-Role Spesifik
   useEffect(() => {
     if (isPureInput) {
       setLabMode("input");
@@ -134,7 +126,6 @@ export default function LabQueue({ onRefreshStats }) {
   const [previewData, setPreviewData] = useState(null);
   const [processingVerify, setProcessingVerify] = useState(false);
 
-  // Kunci Filter Instalasi jika user adalah Petugas Lab Spesifik
   useEffect(() => {
     const isRestrictedLab =
       hasRole("lab", "lab_input", "lab_verifikator") &&
@@ -194,7 +185,6 @@ export default function LabQueue({ onRefreshStats }) {
 
   const handleOpenInput = (item) => {
     if (isReadOnlyManager) return;
-
     if (
       !isAdmin &&
       (isPureVerifikator || (canSwitchMode && labMode !== "input"))
@@ -218,7 +208,6 @@ export default function LabQueue({ onRefreshStats }) {
       );
       return;
     }
-
     if (!isAdmin && canSwitchMode && labMode !== "verifikator") {
       showToast(
         "info",
@@ -238,7 +227,12 @@ export default function LabQueue({ onRefreshStats }) {
   };
 
   const handleVerify = async () => {
-    if (!previewData || isReadOnlyManager || (!isAdmin && isPureInput)) return;
+    if (
+      !previewData ||
+      isReadOnlyManager ||
+      (!isAdmin && isPureIVerifikasinput)
+    )
+      return;
     setProcessingVerify(true);
     try {
       const res = await verifyRegistration(previewData.id);
@@ -305,7 +299,7 @@ export default function LabQueue({ onRefreshStats }) {
 
     if (detectedInstalasi.size === 0) {
       return (
-        <span className="bg-gray-100 text-gray-700 text-[10px] px-2 py-0.5 rounded-md font-bold border border-gray-200 flex items-center gap-1 w-fit mb-1">
+        <span className="bg-slate-100 text-slate-600 text-[10px] px-2 py-0.5 rounded font-bold border border-slate-200 inline-flex items-center gap-1 mb-1">
           <FlaskConical size={10} /> UMUM
         </span>
       );
@@ -316,7 +310,7 @@ export default function LabQueue({ onRefreshStats }) {
         {Array.from(detectedInstalasi).map((inst) => (
           <span
             key={inst}
-            className="bg-gray-100 text-gray-600 text-[10px] px-2 py-0.5 rounded-md font-bold border border-gray-200 flex items-center gap-1"
+            className="bg-slate-100 text-slate-600 text-[10px] px-2 py-0.5 rounded font-bold border border-slate-200 inline-flex items-center gap-1"
           >
             <FlaskConical size={10} /> {inst}
           </span>
@@ -372,171 +366,193 @@ export default function LabQueue({ onRefreshStats }) {
   const totalPages = Math.ceil(processedData.length / itemsPerPage);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 animate-fade-in p-2 md:p-0">
+    <div className="max-w-7xl mx-auto space-y-4 animate-fade-in">
       {/* SWITCH MODE BAR */}
       {canSwitchMode && (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-2 flex flex-col md:flex-row items-center justify-between gap-4 mb-2">
-          <div className="flex items-center gap-3 px-4">
-            <ShieldCheck
-              size={24}
-              className={
-                labMode === "verifikator" ? "text-emerald-500" : "text-cyan-500"
-              }
-            />
-            <div>
-              <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">
-                Mode Kerja Saat Ini
-              </p>
-              <p
-                className={`font-bold ${
+        <Card className="border-slate-200 shadow-sm">
+          <CardContent className="p-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 px-1">
+              <div
+                className={`p-2 rounded-lg ${
                   labMode === "verifikator"
-                    ? "text-emerald-700"
-                    : "text-cyan-700"
+                    ? "bg-emerald-50 text-emerald-600"
+                    : "bg-[#07b8a3]/10 text-[#07b8a3]"
                 }`}
               >
-                {labMode === "verifikator"
-                  ? "Otoritas Verifikator"
-                  : "Analis / Input Hasil"}
+                <ShieldCheck size={18} />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  Mode Kerja Saat Ini
+                </p>
+                <p
+                  className={`text-xs font-bold ${
+                    labMode === "verifikator"
+                      ? "text-emerald-700"
+                      : "text-[#058172]"
+                  }`}
+                >
+                  {labMode === "verifikator"
+                    ? "Otoritas Verifikator"
+                    : "Analis / Input Hasil"}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => setLabMode("input")}
+                className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-md text-xs font-bold transition-colors ${
+                  labMode === "input"
+                    ? "bg-white text-[#058172] shadow-sm"
+                    : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                <FlaskConical size={14} /> Input Lab
+              </button>
+              <button
+                type="button"
+                onClick={() => setLabMode("verifikator")}
+                className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-md text-xs font-bold transition-colors ${
+                  labMode === "verifikator"
+                    ? "bg-emerald-600 text-white shadow-sm"
+                    : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                <CheckSquare size={14} /> Verifikator
+              </button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* HEADER & TOOLBAR */}
+      <Card className="border-slate-200 shadow-sm">
+        <CardContent className="p-4 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 bg-[#07b8a3]/10 rounded-xl text-[#07b8a3]">
+              <Microscope size={22} />
+            </div>
+            <div>
+              <h2 className="text-base font-extrabold text-slate-800 tracking-tight">
+                Laboratorium {isPureInput && "(Input Hasil)"}{" "}
+                {isPureVerifikator && "(Verifikator)"}{" "}
+                {isAdmin && "(Administrator)"}
+              </h2>
+              <p className="text-slate-500 text-xs font-medium">
+                Manajemen uji sampel, input hasil, dan verifikasi lab.
               </p>
             </div>
           </div>
-          <div className="flex bg-gray-100 p-1.5 rounded-xl w-full md:w-auto">
-            <button
-              onClick={() => setLabMode("input")}
-              className={`flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg text-sm font-bold transition-all ${
-                labMode === "input"
-                  ? "bg-white text-cyan-700 shadow-md ring-1 ring-cyan-100"
-                  : "text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              <FlaskConical size={16} /> Input Lab
-            </button>
-            <button
-              onClick={() => setLabMode("verifikator")}
-              className={`flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg text-sm font-bold transition-all ${
-                labMode === "verifikator"
-                  ? "bg-emerald-600 text-white shadow-md shadow-emerald-200"
-                  : "text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              <CheckSquare size={16} /> Verifikator
-            </button>
-          </div>
-        </div>
-      )}
 
-      {/* HEADER SECTION */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-        <div className="flex items-center gap-4">
-          <div className="p-3 bg-cyan-50 rounded-xl text-cyan-600">
-            <Microscope size={28} />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold text-gray-800 tracking-tight">
-              Laboratorium {isPureInput && "(Input Hasil)"}{" "}
-              {isPureVerifikator && "(Verifikator)"}{" "}
-              {isAdmin && "(Administrator)"}
-            </h2>
-            <p className="text-gray-500 text-sm font-medium">
-              Manajemen uji sampel, input hasil, dan verifikasi lab.
-            </p>
-          </div>
-        </div>
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full lg:w-auto">
+            <div className="relative w-full sm:w-40">
+              <ArrowUpDown
+                size={13}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+              />
+              <select
+                className="h-9 w-full pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-md focus:ring-2 focus:ring-[#07b8a3] outline-none text-xs font-semibold text-slate-700 appearance-none cursor-pointer hover:bg-white transition-colors"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+              >
+                <option value="newest">Terbaru</option>
+                <option value="oldest">Terlama</option>
+                <option value="sample_asc">No. Sampel (A-Z)</option>
+                <option value="urgent">Prioritas Catatan</option>
+              </select>
+              <ChevronDown
+                size={13}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+              />
+            </div>
 
-        <div className="flex flex-col md:flex-row items-center gap-3 w-full md:w-auto">
-          <div className="relative group w-full md:w-40">
-            <ArrowUpDown
-              size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-            />
-            <select
-              className="w-full pl-9 pr-8 py-2 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-cyan-500 outline-none text-sm font-semibold text-gray-600 appearance-none cursor-pointer"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
+            <div className="relative flex-1 sm:w-64 w-full">
+              <Search
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                size={14}
+              />
+              <Input
+                type="text"
+                placeholder="Cari No. Sampel / Reg..."
+                className="h-9 pl-8 text-xs bg-slate-50 hover:bg-white focus-visible:ring-[#07b8a3]"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={fetchQueue}
+              className="h-9 w-9 shrink-0 border-slate-200 text-slate-600"
+              title="Refresh Data"
             >
-              <option value="newest">Terbaru</option>
-              <option value="oldest">Terlama</option>
-              <option value="sample_asc">No. Sampel (A-Z)</option>
-              <option value="urgent">Prioritas Catatan</option>
-            </select>
-            <ChevronDown
-              size={14}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-            />
+              <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+            </Button>
           </div>
-
-          <div className="relative flex-1 md:w-64 w-full">
-            <Search
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-              size={18}
-            />
-            <input
-              type="text"
-              placeholder="Cari No. Sampel / Reg..."
-              className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-cyan-500 outline-none transition-all text-sm"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-          <button
-            onClick={fetchQueue}
-            className="p-2.5 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-600 transition-all shadow-sm hidden md:block"
-          >
-            <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
-          </button>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {/* INSTALASI FILTER BAR */}
       {(!hasRole("lab", "lab_input", "lab_verifikator") ||
         hasRole("admin", "kepala_labkesmas")) &&
         instalasiList &&
         instalasiList.length > 0 && (
-          <div className="flex items-center gap-2 overflow-x-auto pb-2 custom-scrollbar -mt-2">
-            <button
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
+            <Button
+              type="button"
+              size="sm"
+              variant={selectedInstalasi === "ALL" ? "default" : "outline"}
               onClick={() => setSelectedInstalasi("ALL")}
-              className={`whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold transition-all border flex items-center gap-2 ${
+              className={`h-8 text-[11px] font-bold whitespace-nowrap ${
                 selectedInstalasi === "ALL"
-                  ? "bg-cyan-600 border-cyan-600 text-white shadow-md"
-                  : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
+                  ? "bg-[#07b8a3] hover:bg-[#058172] text-white border-[#07b8a3]"
+                  : "border-slate-200 text-slate-600 bg-white hover:bg-slate-50"
               }`}
             >
-              <Building2 size={16} /> SEMUA INSTALASI
-            </button>
+              <Building2 size={13} className="mr-1.5" /> SEMUA INSTALASI
+            </Button>
             {instalasiList.map((inst) => (
-              <button
+              <Button
                 key={inst.id}
+                type="button"
+                size="sm"
+                variant={selectedInstalasi === inst.id ? "default" : "outline"}
                 onClick={() => setSelectedInstalasi(inst.id)}
-                className={`whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold transition-all border ${
+                className={`h-8 text-[11px] font-bold whitespace-nowrap ${
                   selectedInstalasi === inst.id
-                    ? "bg-cyan-600 border-cyan-600 text-white shadow-md"
-                    : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
+                    ? "bg-[#07b8a3] hover:bg-[#058172] text-white border-[#07b8a3]"
+                    : "border-slate-200 text-slate-600 bg-white hover:bg-slate-50"
                 }`}
               >
                 {inst.nama_instalasi.toUpperCase()}
-              </button>
+              </Button>
             ))}
           </div>
         )}
 
       {/* TABS FILTER */}
-      <div className="flex bg-gray-100 p-1 rounded-xl w-fit flex-wrap">
+      <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200 w-fit flex-wrap gap-1">
         {(!isPureVerifikator || isAdmin) && (
           <>
             <button
+              type="button"
               onClick={() => setActiveTab("waiting")}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all ${
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
                 activeTab === "waiting"
-                  ? "bg-white text-cyan-700 shadow-sm"
-                  : "text-gray-500 hover:text-gray-700"
+                  ? "bg-white text-[#058172] shadow-sm"
+                  : "text-slate-500 hover:text-slate-700"
               }`}
             >
-              <Package size={16} /> Antrian Uji
+              <Package size={14} /> Antrian Uji
               <span
-                className={`ml-1 px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                className={`ml-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold ${
                   activeTab === "waiting"
-                    ? "bg-cyan-100 text-cyan-700"
-                    : "bg-gray-200 text-gray-600"
+                    ? "bg-[#07b8a3]/10 text-[#058172]"
+                    : "bg-slate-200 text-slate-600"
                 }`}
               >
                 {getCounts("diterima_lab")}
@@ -544,19 +560,20 @@ export default function LabQueue({ onRefreshStats }) {
             </button>
 
             <button
+              type="button"
               onClick={() => setActiveTab("process")}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all ${
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
                 activeTab === "process"
-                  ? "bg-white text-yellow-700 shadow-sm"
-                  : "text-gray-500 hover:text-gray-700"
+                  ? "bg-white text-amber-700 shadow-sm"
+                  : "text-slate-500 hover:text-slate-700"
               }`}
             >
-              <FlaskConical size={16} /> Sedang Diuji
+              <FlaskConical size={14} /> Sedang Diuji
               <span
-                className={`ml-1 px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                className={`ml-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold ${
                   activeTab === "process"
-                    ? "bg-yellow-100 text-yellow-700"
-                    : "bg-gray-200 text-gray-600"
+                    ? "bg-amber-100 text-amber-700"
+                    : "bg-slate-200 text-slate-600"
                 }`}
               >
                 {getCounts("proses_lab")}
@@ -567,19 +584,20 @@ export default function LabQueue({ onRefreshStats }) {
 
         {(!isPureInput || isAdmin) && (
           <button
+            type="button"
             onClick={() => setActiveTab("verify")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all ${
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
               activeTab === "verify"
                 ? "bg-white text-emerald-700 shadow-sm"
-                : "text-gray-500 hover:text-gray-700"
+                : "text-slate-500 hover:text-slate-700"
             }`}
           >
-            <CheckSquare size={16} /> Menunggu Verifikasi
+            <CheckSquare size={14} /> Menunggu Verifikasi
             <span
-              className={`ml-1 px-2 py-0.5 rounded-md text-[10px] font-bold ${
+              className={`ml-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold ${
                 activeTab === "verify"
                   ? "bg-emerald-100 text-emerald-700"
-                  : "bg-gray-200 text-gray-600"
+                  : "bg-slate-200 text-slate-600"
               }`}
             >
               {getCounts("menunggu_verifikasi")}
@@ -589,62 +607,64 @@ export default function LabQueue({ onRefreshStats }) {
       </div>
 
       {/* MAIN TABLE */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto min-h-[300px]">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50/50 border-b border-gray-200">
+      <Card className="border-slate-200 shadow-sm overflow-hidden">
+        <div className="overflow-x-auto min-h-[280px]">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-100 border-b border-slate-200">
               <tr>
-                <th className="px-6 py-4 text-[11px] font-bold text-gray-400 uppercase">
+                <th className="px-4 py-2.5 text-[10.5px] font-bold text-slate-600 uppercase tracking-wider">
                   ID Sampel (Lab)
                 </th>
-                <th className="px-6 py-4 text-[11px] font-bold text-gray-400 uppercase">
+                <th className="px-4 py-2.5 text-[10.5px] font-bold text-slate-600 uppercase tracking-wider">
                   Waktu Daftar
                 </th>
-                <th className="px-6 py-4 text-[11px] font-bold text-gray-400 uppercase">
+                <th className="px-4 py-2.5 text-[10.5px] font-bold text-slate-600 uppercase tracking-wider">
                   Parameter Pemeriksaan
                 </th>
-                <th className="px-6 py-4 text-[11px] font-bold text-gray-400 uppercase text-center">
+                <th className="px-4 py-2.5 text-[10.5px] font-bold text-slate-600 uppercase tracking-wider text-center w-44">
                   Aksi
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan="4" className="py-20 text-center">
+                  <td colSpan={4} className="py-16 text-center">
                     <Loader2
-                      className="animate-spin text-cyan-500 mx-auto mb-2"
-                      size={32}
+                      className="animate-spin text-[#07b8a3] mx-auto mb-2"
+                      size={26}
                     />
-                    <p className="text-gray-400 text-sm font-medium">
+                    <p className="text-slate-400 text-xs font-medium">
                       Menyinkronkan data lab...
                     </p>
                   </td>
                 </tr>
               ) : paginatedData.length === 0 ? (
                 <tr>
-                  <td colSpan="4" className="py-24 text-center">
+                  <td colSpan={4} className="py-16 text-center">
                     <CheckCircle2
-                      size={40}
-                      className="text-gray-200 mx-auto mb-4"
+                      size={32}
+                      className="text-slate-200 mx-auto mb-2"
                     />
-                    <h3 className="text-gray-800 font-bold">Tidak ada data</h3>
+                    <h3 className="text-slate-700 font-bold text-xs">
+                      Tidak ada data
+                    </h3>
                   </td>
                 </tr>
               ) : (
                 paginatedData.map((item) => (
                   <tr
                     key={item.id}
-                    className="hover:bg-gray-50/50 transition-colors"
+                    className="hover:bg-slate-50 transition-colors"
                   >
-                    <td className="px-6 py-4 align-top">
-                      <span className="font-mono font-bold text-gray-700 bg-gray-100 px-2 py-1 rounded border border-gray-200">
+                    <td className="px-4 py-3 align-top">
+                      <span className="font-mono font-bold text-slate-700 bg-slate-100 px-2 py-1 rounded border border-slate-200">
                         {item.no_sampel_lab}
                       </span>
                     </td>
-                    <td className="px-6 py-4 align-top">
-                      <div className="flex items-center gap-1 font-bold text-gray-700">
-                        <Clock size={14} className="text-cyan-600" />
+                    <td className="px-4 py-3 align-top">
+                      <div className="flex items-center gap-1.5 font-semibold text-slate-700">
+                        <Clock size={13} className="text-[#07b8a3]" />
                         {new Date(
                           String(item.created_at).replace(" ", "T"),
                         ).toLocaleTimeString("id-ID", {
@@ -654,37 +674,42 @@ export default function LabQueue({ onRefreshStats }) {
                         WIB
                       </div>
                     </td>
-                    <td className="px-6 py-4 max-w-xs align-top">
+                    <td className="px-4 py-3 max-w-sm align-top">
                       {renderSampleBadges(item.jenis_pemeriksaan)}
-                      <p className="truncate font-medium text-gray-700 text-xs mt-0.5">
+                      <p className="truncate font-medium text-slate-700 text-[11px] mt-0.5">
                         {item.jenis_pemeriksaan}
                       </p>
                     </td>
-                    <td className="px-6 py-4 text-center align-top">
+                    <td className="px-4 py-3 text-center align-top">
                       {activeTab === "waiting" ? (
                         !isReadOnlyManager ? (
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
-                              <button className="bg-orange-500 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-orange-600 transition-all flex items-center gap-2 mx-auto">
-                                <PlayCircle size={16} /> Mulai Analisis
-                              </button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                className="h-8 px-3 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white"
+                              >
+                                <PlayCircle size={13} className="mr-1.5" />{" "}
+                                Mulai Analisis
+                              </Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent className="max-w-md border-slate-200 shadow-xl rounded-2xl">
                               <AlertDialogHeader>
-                                <AlertDialogTitle className="text-xl text-slate-800">
+                                <AlertDialogTitle className="text-base font-extrabold text-slate-800">
                                   Mulai Pengujian Sampel?
                                 </AlertDialogTitle>
-                                <AlertDialogDescription className="text-slate-600 text-[15px] leading-relaxed">
+                                <AlertDialogDescription className="text-slate-600 text-xs leading-relaxed">
                                   Apakah Anda yakin ingin memulai analisis
                                   laboratorium untuk sampel{" "}
-                                  <strong className="text-orange-600">
+                                  <strong className="text-amber-600">
                                     {item.no_sampel_lab}
                                   </strong>
                                   ?
                                 </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>
-                                <AlertDialogCancel className="font-bold border-slate-200">
+                                <AlertDialogCancel className="h-9 text-xs font-bold border-slate-200">
                                   Batal
                                 </AlertDialogCancel>
                                 <AlertDialogAction
@@ -694,7 +719,7 @@ export default function LabQueue({ onRefreshStats }) {
                                       item.no_sampel_lab,
                                     )
                                   }
-                                  className="bg-orange-500 hover:bg-orange-600 text-white font-bold"
+                                  className="h-9 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold"
                                 >
                                   Ya, Mulai
                                 </AlertDialogAction>
@@ -702,35 +727,40 @@ export default function LabQueue({ onRefreshStats }) {
                             </AlertDialogContent>
                           </AlertDialog>
                         ) : (
-                          <span className="text-xs text-gray-400 italic">
+                          <span className="text-[11px] text-slate-400 italic">
                             Menunggu Analisis
                           </span>
                         )
                       ) : activeTab === "process" ? (
                         !isReadOnlyManager ? (
-                          <button
+                          <Button
+                            type="button"
+                            size="sm"
                             onClick={() => handleOpenInput(item)}
-                            className="bg-cyan-600 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-cyan-700 transition-all flex items-center gap-2 mx-auto"
+                            className="h-8 px-3 text-xs font-bold bg-[#07b8a3] hover:bg-[#058172] text-white"
                           >
-                            <FileEdit size={16} /> Input Hasil
-                          </button>
+                            <FileEdit size={13} className="mr-1.5" /> Input
+                            Hasil
+                          </Button>
                         ) : (
-                          <span className="text-xs text-gray-400 italic">
+                          <span className="text-[11px] text-slate-400 italic">
                             Sedang Diuji
                           </span>
                         )
                       ) : (
-                        <button
+                        <Button
+                          type="button"
+                          size="sm"
                           onClick={() => handleOpenPreview(item.id)}
-                          className="bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-emerald-700 transition-all flex items-center gap-2 mx-auto"
+                          className="h-8 px-3 text-xs font-bold bg-[#07b8a3] hover:bg-[#058172] text-white"
                         >
                           {isReadOnlyManager ? (
-                            <Eye size={16} />
+                            <Eye size={13} className="mr-1.5" />
                           ) : (
-                            <CheckSquare size={16} />
+                            <CheckSquare size={13} className="mr-1.5" />
                           )}
-                          {isReadOnlyManager ? " Lihat Detail" : " Verifikasi"}
-                        </button>
+                          {isReadOnlyManager ? "Lihat Detail" : "Verifikasi"}
+                        </Button>
                       )}
                     </td>
                   </tr>
@@ -742,34 +772,40 @@ export default function LabQueue({ onRefreshStats }) {
 
         {/* PAGINATION FOOTER */}
         {!loading && processedData.length > 0 && (
-          <div className="bg-gray-50/50 px-6 py-4 border-t border-gray-100 flex justify-between items-center gap-4 text-xs font-bold text-gray-500">
+          <div className="bg-slate-50 px-4 py-3 border-t border-slate-200 flex justify-between items-center gap-4 text-[11px] font-bold text-slate-500">
             <span className="whitespace-nowrap">
               Total: {processedData.length} Sampel
             </span>
             <div className="flex items-center gap-2">
-              <button
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 disabled:opacity-50"
+                className="h-7 w-7 border-slate-200"
               >
-                <ChevronLeft size={14} />
-              </button>
-              <span className="px-2">
+                <ChevronLeft size={13} />
+              </Button>
+              <span className="px-1.5">
                 Halaman {currentPage} dari {totalPages}
               </span>
-              <button
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
                 onClick={() =>
                   setCurrentPage((p) => Math.min(totalPages, p + 1))
                 }
                 disabled={currentPage === totalPages}
-                className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 disabled:opacity-50"
+                className="h-7 w-7 border-slate-200"
               >
-                <ChevronRight size={14} />
-              </button>
+                <ChevronRight size={13} />
+              </Button>
             </div>
           </div>
         )}
-      </div>
+      </Card>
 
       {/* MODAL INPUT HASIL */}
       {selectedSample && !isReadOnlyManager && (
