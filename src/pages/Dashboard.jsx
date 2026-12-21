@@ -30,7 +30,7 @@ import UserManagementPage from "../features/users/pages/UserManagementPage";
 import MasterPemeriksaan from "../features/master-pemeriksaan/pages/MasterPemeriksaanPage";
 import KeslingRegistrationForm from "../features/registration/components/KeslingRegistrationForm";
 import MikrobiologiRegistrationForm from "../features/registration/components/MikrobiologiRegistrationForm";
-import ReagenInventoryPage from "@/features/reagen/pages/ReagenInventoryPage";
+import GudangInventoryPage from "@/features/gudang/pages/GudangInventoryPage";
 
 // --- IMPORT FEATURE-BASED ---
 import LabQueue from "../features/lab/pages/LabQueue";
@@ -54,7 +54,7 @@ const VIEW_TITLES = {
   management: "Laporan & Data",
   master: "Master Data",
   finance: "Keuangan",
-  gudang: "Gudang Reagen & BMHP",
+  gudang: "Gudang BMN",
   users: "User Management",
   logs: "Logs & Aktivitas",
   settings: "Pengaturan Sistem",
@@ -404,7 +404,7 @@ export default function Dashboard() {
                   "manajemen",
                   "kepala_labkesmas",
                 ) ? (
-                  <ReagenInventoryPage />
+                  <GudangInventoryPage />
                 ) : (
                   <DashboardOverview
                     data={registrations}
@@ -448,7 +448,7 @@ export default function Dashboard() {
                     {hasRole("admin", "input") && (
                       <Button
                         onClick={() => setView("create-klinis")}
-                        className="bg-[#07b8a3] hover:bg-[#058172] text-white font-bold h-10 px-4"
+                        className="bg-[#07b8a3] hover:bg-hover text-white font-bold h-10 px-4"
                       >
                         <PlusCircle size={18} className="mr-2" /> Tambah Baru
                       </Button>
@@ -468,7 +468,7 @@ export default function Dashboard() {
                   onBack={() => setView("list")}
                 />
               )}
-              {view === "gudang" && <ReagenInventoryPage />}
+              {view === "gudang" && <GudangInventoryPage />}
               {view === "lab-queue" && (
                 <LabQueue onRefreshStats={fetchMainData} />
               )}

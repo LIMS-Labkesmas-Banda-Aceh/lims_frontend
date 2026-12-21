@@ -461,6 +461,36 @@ export default function Sidebar({
             </button>
           )}
 
+          {/* Menu Gudang BMN — di luar blok admin agar role bmn, manajemen, dan kepala_labkesmas bisa mengakses */}
+          {hasRole("bmn", "admin", "manajemen", "kepala_labkesmas") && (
+            <button
+              onClick={() => {
+                setView("gudang");
+                if (window.innerWidth < 768) setIsMobileOpen(false);
+              }}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${
+                currentView === "gudang"
+                  ? "bg-[#07b8a3]/10 text-[#07b8a3] shadow-sm"
+                  : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <Package
+                  size={20}
+                  className={
+                    currentView === "gudang"
+                      ? "text-[#07b8a3]"
+                      : "text-slate-400 group-hover:text-slate-600"
+                  }
+                />{" "}
+                Gudang BMN
+              </div>
+              {currentView === "gudang" && (
+                <ChevronRight size={16} className="text-[#07b8a3]" />
+              )}
+            </button>
+          )}
+
           {hasRole("admin") && (
             <>
               <button
@@ -495,34 +525,7 @@ export default function Sidebar({
                   Logs & Aktivitas
                 </div>
               </button>
-              {hasRole("bmn", "admin", "manajemen", "kepala_labkesmas") && (
-                <button
-                  onClick={() => {
-                    setView("gudang");
-                    if (window.innerWidth < 768) setIsMobileOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group shrink-0 ${
-                    currentView === "gudang"
-                      ? "bg-[#07b8a3]/10 text-[#07b8a3] shadow-sm"
-                      : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <Package
-                      size={20}
-                      className={
-                        currentView === "gudang"
-                          ? "text-[#07b8a3]"
-                          : "text-slate-400 group-hover:text-slate-600"
-                      }
-                    />{" "}
-                    Gudang Reagen
-                  </div>
-                  {currentView === "gudang" && (
-                    <ChevronRight size={16} className="text-[#07b8a3]" />
-                  )}
-                </button>
-              )}
+
               <button
                 onClick={() => {
                   setView("settings");

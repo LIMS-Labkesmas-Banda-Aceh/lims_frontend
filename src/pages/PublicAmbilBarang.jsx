@@ -17,8 +17,16 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { BAGIAN_SUGGESTIONS } from "@/features/reagen/utils/reagenConstants";
-import { formatDateID } from "@/features/reagen/utils/reagenFormatters";
+import { INSTALASI_SUGGESTIONS } from "@/features/gudang/utils/gudangConstants";
+
+const formatDateID = (date) => {
+  if (!date) return "Non-Exp";
+  return new Date(date).toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
 
 export default function PublicAmbilBarang() {
   const [items, setItems] = useState([]);
@@ -29,8 +37,8 @@ export default function PublicAmbilBarang() {
 
   const [searchBarang, setSearchBarang] = useState("");
   const [form, setForm] = useState({
-    reagen_id: "",
-    batch_id: "",
+    gudang_id: "",
+    lot_id: "",
     jumlah: "",
     nama_pengambil: "",
     bagian_instalasi: "",
@@ -41,7 +49,7 @@ export default function PublicAmbilBarang() {
     setLoading(true);
     setErrorMsg("");
     try {
-      const res = await api.get("/reagen/public/items");
+      const res = await api.get("/gudang/public/items");
       if (res.data.success) {
         setItems(res.data.data || []);
       }
@@ -63,22 +71,22 @@ export default function PublicAmbilBarang() {
     const q = searchBarang.toLowerCase();
     return items.filter(
       (i) =>
-        i.nama_reagen?.toLowerCase().includes(q) ||
-        i.kode_reagen?.toLowerCase().includes(q) ||
+        i.nama_barang?.toLowerCase().includes(q) ||
+        i.kode_barang?.toLowerCase().includes(q) ||
         i.merk?.toLowerCase().includes(q),
     );
   }, [items, searchBarang]);
 
   const selectedItem = useMemo(
-    () => items.find((i) => String(i.id) === String(form.reagen_id)),
-    [items, form.reagen_id],
+    () => items.find((i) => String(i.id) === String(form.gudang_id)),
+    [items, form.gudang_id],
   );
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg("");
 
-    if (!form.reagen_id) {
+    if (!form.gudang_id) {
       setErrorMsg("Silakan pilih barang yang akan diambil.");
       return;
     }
@@ -98,9 +106,9 @@ export default function PublicAmbilBarang() {
 
     setSubmitting(true);
     try {
-      const res = await api.post("/reagen/public/withdraw", {
-        reagen_id: Number(form.reagen_id),
-        batch_id: form.batch_id ? Number(form.batch_id) : null,
+      const res = await api.post("/gudang/public/withdraw", {
+        gudang_id: Number(form.gudang_id),
+        lot_id: form.lot_id ? Number(form.lot_id) : null,
         jumlah: qty,
         nama_pengambil: form.nama_pengambil.trim(),
         bagian_instalasi: form.bagian_instalasi.trim(),
@@ -113,7 +121,7 @@ export default function PublicAmbilBarang() {
             dateStyle: "medium",
             timeStyle: "short",
           }),
-          nama_reagen: selectedItem?.nama_reagen,
+          nama_barang: selectedItem?.nama_barang,
           satuan: selectedItem?.satuan,
           jumlah: qty,
           nama_pengambil: form.nama_pengambil.trim(),
@@ -136,8 +144,8 @@ export default function PublicAmbilBarang() {
     setErrorMsg("");
     setForm((prev) => ({
       ...prev,
-      reagen_id: "",
-      batch_id: "",
+      gudang_id: "",
+      lot_id: "",
       jumlah: "",
       catatan: "",
     }));
@@ -145,7 +153,7 @@ export default function PublicAmbilBarang() {
 
   return (
     <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4 font-sans">
-      <Card className="w-full max-w-md border-slate-200 shadow-xl rounded-2xl overflow-hidden bg-white">
+      <Card className="w-full max-w-md border-slate-200 shadow-xl rounded-2xl overflow-hidden bg-white p-0 gap-0">
         <CardHeader className="bg-[#07b8a3] text-white p-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -211,7 +219,7 @@ export default function PublicAmbilBarang() {
                 <div className="border-t border-dashed border-slate-200 pt-2 flex justify-between">
                   <span className="text-slate-500">Barang</span>
                   <span className="font-extrabold text-[#07b8a3]">
-                    {receipt.nama_reagen} ({receipt.jumlah} {receipt.satuan})
+                    {receipt.nama_barang} ({receipt.jumlah} {receipt.satuan})
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -241,8 +249,8 @@ export default function PublicAmbilBarang() {
               {/* PILIH BARANG */}
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold flex items-center gap-1.5">
-                  <Layers size={14} className="text-[#07b8a3]" /> Pilih Reagen /
-                  Media / BMHP *
+                  <Layers size={14} className="text-[#07b8a3]" /> Pilih Barang /
+                  Reagen / BMHP *
                 </Label>
                 <div className="relative">
                   <Search
@@ -258,12 +266,12 @@ export default function PublicAmbilBarang() {
                 </div>
                 <select
                   required
-                  value={form.reagen_id}
+                  value={form.gudang_id}
                   onChange={(e) =>
                     setForm({
                       ...form,
-                      reagen_id: e.target.value,
-                      batch_id: "",
+                      gudang_id: e.target.value,
+                      lot_id: "",
                     })
                   }
                   className="w-full h-10 rounded-md border border-slate-200 px-3 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-[#07b8a3]"
@@ -271,7 +279,7 @@ export default function PublicAmbilBarang() {
                   <option value="">-- Pilih Barang Tersedia --</option>
                   {filteredItems.map((item) => (
                     <option key={item.id} value={item.id}>
-                      {item.nama_reagen} ({item.merk || "Umum"}) — Sisa:{" "}
+                      {item.nama_barang} ({item.merk || "Umum"}) — Sisa:{" "}
                       {item.stok_saat_ini} {item.satuan}
                     </option>
                   ))}
@@ -312,30 +320,34 @@ export default function PublicAmbilBarang() {
                   className="mt-1 text-xs h-10"
                 />
                 <datalist id="public-bagian-list">
-                  {BAGIAN_SUGGESTIONS.map((b) => (
+                  {INSTALASI_SUGGESTIONS.map((b) => (
                     <option key={b} value={b} />
                   ))}
                 </datalist>
               </div>
 
-              {/* LOT & JUMLAH */}
+              {/* LOT / NO. BMN & JUMLAH */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label className="text-xs font-bold">
-                    Pilih No. Lot / Batch
+                    Pilih No. BMN / Lot
                   </Label>
                   <select
-                    value={form.batch_id}
+                    value={form.lot_id}
                     onChange={(e) =>
-                      setForm({ ...form, batch_id: e.target.value })
+                      setForm({ ...form, lot_id: e.target.value })
                     }
                     className="w-full h-10 mt-1 rounded-md border border-slate-200 px-2.5 text-xs font-semibold bg-white"
                   >
                     <option value="">Otomatis (FEFO / Exp Terdekat)</option>
-                    {selectedItem?.batches?.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        Lot {b.no_lot} (Exp: {formatDateID(b.tgl_kedaluwarsa)} •
-                        Sisa: {b.stok_batch})
+                    {selectedItem?.lots?.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        BMN: {l.no_bmn} |{" "}
+                        {l.no_lot && l.no_lot !== "NON-LOT"
+                          ? `Lot ${l.no_lot}`
+                          : "Non-Lot"}{" "}
+                        (Exp: {formatDateID(l.tgl_kedaluwarsa)} • Sisa:{" "}
+                        {l.stok_lot})
                       </option>
                     ))}
                   </select>
